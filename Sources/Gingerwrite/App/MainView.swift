@@ -508,6 +508,12 @@ struct MainView: View {
                         }
                     }
                     .frame(height: 7)
+                    if status.state == .active, let pace = status.pace {
+                        Text(dailyPaceMessage(pace))
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(TokyoNight.primaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     HStack {
                         Text("\(model.total.formatted()) written")
                         Spacer()
@@ -625,6 +631,10 @@ struct MainView: View {
         case .overdue: return "The deadline has passed. Choose a new date to continue."
         case .active: return "\(status.remaining.formatted()) words left across \(status.days) days."
         }
+    }
+
+    private func dailyPaceMessage(_ pace: Int) -> String {
+        "Write \(pace.formatted()) \(pace == 1 ? "word" : "words") a day to reach this goal."
     }
 
     private func goalRows(goal: WritingGoal, status: GoalStatus) -> [(String, String)] {
