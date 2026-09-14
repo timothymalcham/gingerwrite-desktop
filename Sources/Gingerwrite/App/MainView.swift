@@ -508,12 +508,6 @@ struct MainView: View {
                         }
                     }
                     .frame(height: 7)
-                    if status.state == .active, let pace = status.pace {
-                        Text(dailyPaceMessage(pace))
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(TokyoNight.primaryText)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
                     HStack {
                         Text("\(model.total.formatted()) written")
                         Spacer()
@@ -521,6 +515,12 @@ struct MainView: View {
                     }
                     .font(.system(size: 12))
                     .foregroundStyle(TokyoNight.secondaryText)
+                    if status.state == .active, let pace = status.pace {
+                        Text(dailyPaceMessage(pace))
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(TokyoNight.primaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 StatRows(rows: goalRows(goal: goal, status: status))
                 Button("Edit novel & goal…") { novelSettings = novel }

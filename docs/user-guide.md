@@ -32,8 +32,9 @@ correction. Native spelling context menus provide suggestions and ignore/learn a
 Writing Tools, inline prediction, and smart punctuation substitutions are disabled. Rich paste
 becomes plain text; the app does not restrict text you choose to paste.
 
-The Goal inspector shows the current required daily pace directly beneath the progress bar. It
-recalculates from the remaining manuscript words and calendar days as writing and time progress.
+The Goal inspector shows the current required daily pace beneath the progress bar's written and
+target labels. It recalculates from the remaining manuscript words and calendar days as writing and
+time progress.
 
 ## Save failures and recovery
 
