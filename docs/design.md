@@ -4,10 +4,13 @@ The UI uses bundled DM Mono Regular with native glyph fallback. App-controlled l
 text, and settings use the font; system menus, dialogs, and the native find bar retain OS
 typography. The SIL Open Font License is bundled with the font.
 
-A 250-point outline holds the novel picker, acts, chapters, and structural actions. The main writing
-area caps at 880 points with 32-point horizontal insets. The title and save status sit above it;
-counts and the optional goal summary sit below. Focus mode hides the outline, title, and footer; the
-toolbar action remains available. The outline can also be hidden independently.
+A 270-point outline holds novels, acts, chapters, and structural actions. A 300-point inspector
+holds goals, spelling, and chapter statistics. The main writing area keeps a comfortable readable
+measure. Focus mode hides both sidebars and the window toolbar, adds quieter margins around the
+manuscript, and leaves only the writing canvas visible. Moving the pointer into the top 38 points
+fades in a compact bar with the native window controls, chapter title, and an exit control. The bar
+stays visible when the pointer leaves and hides when writing or scrolling resumes. Press Escape or
+⇧⌘F to return without revealing it. Each sidebar can also be hidden independently outside Focus mode.
 
 Semantic system colors provide light/dark text backgrounds, text, secondary text, separators,
 insertion point, and selection. The selected chapter has both a background and the accessibility

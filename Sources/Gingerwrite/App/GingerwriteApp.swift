@@ -20,7 +20,7 @@ struct GingerwriteApp: App {
                     await model.start()
                 }
         }
-        .defaultSize(width: 1120, height: 760)
+        .defaultSize(width: 1400, height: 850)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Novel") { model.newNovel(title: "Untitled novel") }.keyboardShortcut("n")
@@ -51,7 +51,7 @@ struct GingerwriteApp: App {
             }
         }
         Settings {
-            PreferencesView().font(.custom("DMMono-Regular", size: 13)).padding(24).frame(width: 420)
+            PreferencesView().font(.system(size: 13)).padding(24).frame(width: 420)
                 .preferredColorScheme(appearance == "system" ? nil : appearance == "dark" ? .dark : .light)
         }
     }
@@ -120,7 +120,7 @@ struct PreferencesView: View {
             Text(
                 "Automatic correction is optional. Writing Tools, predictive completion, smart quotes, and automatic substitutions are disabled."
             )
-            .font(.custom("DMMono-Regular", size: 11)).foregroundStyle(.secondary)
+            .font(.system(size: 12)).foregroundStyle(.secondary)
         }
     }
 }

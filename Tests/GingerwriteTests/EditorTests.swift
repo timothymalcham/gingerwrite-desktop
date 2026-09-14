@@ -5,6 +5,25 @@ import XCTest
 
 @MainActor
 final class EditorTests: XCTestCase {
+    func testTextChangesReportFocusActivity() {
+        var activityCount = 0
+        var changedBody = ""
+        let editor = NativeEditor(
+            chapterID: "chapter", initialBody: "", size: 17, spelling: true, correction: false,
+            isEditable: true, focusMode: true, exitFocusMode: {},
+            focusActivity: { activityCount += 1 },
+            changed: { body, _ in changedBody = body }, compositionChanged: { _ in })
+        let coordinator = NativeEditor.Coordinator(editor)
+        let textView = NSTextView()
+        textView.string = "Typing resumes"
+
+        coordinator.textDidChange(
+            Notification(name: NSText.didChangeNotification, object: textView))
+
+        XCTAssertEqual(activityCount, 1)
+        XCTAssertEqual(changedBody, "Typing resumes")
+    }
+
     func testNativeEditingUndoSelectionCompositionAndTextKit() throws {
         FontRegistration.register()
         XCTAssertNotNil(NSFont(name: "DMMono-Regular", size: 17))

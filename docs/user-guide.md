@@ -22,6 +22,11 @@
 | Focus mode | ⇧⌘F |
 | Settings | ⌘, |
 
+Focus mode hides both sidebars and the window toolbar, leaving a centered manuscript on a quiet
+canvas. Move the pointer to the top edge to reveal the chapter title and exit button. The bar stays
+visible after the pointer leaves, then hides when you type or scroll. Press Escape or ⇧⌘F to leave
+Focus mode immediately. The revealed bar also provides the standard macOS window controls.
+
 Settings controls appearance, writing size, spelling underlines, and optional automatic spelling
 correction. Native spelling context menus provide suggestions and ignore/learn actions. Grammar,
 Writing Tools, inline prediction, and smart punctuation substitutions are disabled. Rich paste

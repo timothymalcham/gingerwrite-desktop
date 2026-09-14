@@ -124,7 +124,11 @@ final class AppModel: ObservableObject {
         case .novel(let id):
             selectedNovelID = id
             selectedChapterID = nil
-        case .chapter(let id): selectedChapterID = id
+        case .chapter(let id):
+            selectedChapterID = id
+            if let actID = updatedLibrary.chapters.first(where: { $0.id == id })?.actID {
+                selectedNovelID = updatedLibrary.acts.first(where: { $0.id == actID })?.novelID
+            }
         }
         if !updatedLibrary.novels.contains(where: { $0.id == selectedNovelID }) {
             selectedNovelID = updatedLibrary.novels.first?.id
@@ -264,13 +268,17 @@ final class AppModel: ObservableObject {
     }
 
     func exportNovel() {
+        guard let novel else { return }
+        exportNovel(id: novel.id, title: novel.title)
+    }
+
+    func exportNovel(id: String, title: String) {
         withSavedEditor { [self] in
-            guard let novel else { return }
             let panel = NSSavePanel()
-            panel.nameFieldStringValue = "\(novel.title).txt"
+            panel.nameFieldStringValue = "\(title).txt"
             panel.allowedContentTypes = [.plainText]
             if panel.runModal() == .OK, let url = panel.url {
-                let text = try await store.exportNovel(id: novel.id)
+                let text = try await store.exportNovel(id: id)
                 try text.write(to: url, atomically: true, encoding: .utf8)
             }
         }

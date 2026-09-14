@@ -20,6 +20,7 @@ final class PersistenceTests: XCTestCase {
     func testSaveRelaunchRetryConflictAndExactUnicode() async throws {
         let id = try await store.createNovel(title: "Novel", timeZone: "UTC")
         let initial = try await store.load()
+        XCTAssertEqual(initial.acts.map(\.title), ["Act 1", "Act 2", "Act 3"])
         let chapter = try XCTUnwrap(initial.chapters.first)
         let body = "cafe\u{301}\r\n你好 👨‍👩‍👧‍👦\u{0} fin\n"
         let now = ISO8601DateFormatter().date(from: "2026-09-13T12:00:00Z")!
@@ -255,7 +256,9 @@ final class PersistenceTests: XCTestCase {
         let otherChapter = try XCTUnwrap(state.chapters.first { $0.actID == otherAct.id })
         _ = try await store.save(chapterID: otherChapter.id, body: "Do not export this", expectedRevision: 0)
         let exported = try await store.exportNovel(id: id)
-        XCTAssertEqual(Array(exported.utf8), Array(("Book\n\nAct 1\n\nChapter 1\n\n" + body).utf8))
+        XCTAssertEqual(
+            Array(exported.utf8),
+            Array(("Book\n\nAct 1\n\nChapter 1\n\n" + body + "\n\nAct 2\n\nAct 3").utf8))
     }
 
     func testSummaryRefreshDoesNotReadChapterBodies() async throws {
@@ -283,7 +286,7 @@ final class PersistenceTests: XCTestCase {
             "UPDATE progress SET delta = 'invalid'",
             "UPDATE progress SET date = '2026-02-30'",
             "UPDATE progress SET time_zone = 'invalid-zone'",
-            "UPDATE acts SET position = 'invalid'",
+            "UPDATE acts SET position = 'invalid' WHERE id = (SELECT id FROM acts LIMIT 1)",
             "UPDATE chapters SET revision = 'invalid'",
             "UPDATE novels SET updated = 'invalid'",
         ] {

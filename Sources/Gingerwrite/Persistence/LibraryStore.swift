@@ -146,19 +146,24 @@ final class LibraryStore: @unchecked Sendable {
     func createNovel(title: String, timeZone: String = TimeZone.current.identifier) async throws -> String {
         try await perform { connection in
             let novelID = UUID().uuidString
-            let actID = UUID().uuidString
+            let actIDs = (0..<3).map { _ in UUID().uuidString }
             let chapterID = UUID().uuidString
             let now = Date().timeIntervalSince1970
             try connection.transaction {
                 try connection.execute(
                     "INSERT INTO novels VALUES (?,?, 'en',?,?,?)",
                     [.text(novelID), .text(title), .text(timeZone), .real(now), .real(now)])
-                try connection.execute(
-                    "INSERT INTO acts VALUES (?,?,?,0,?,?)",
-                    [.text(actID), .text(novelID), .text("Act 1"), .real(now), .real(now)])
+                for (position, actID) in actIDs.enumerated() {
+                    try connection.execute(
+                        "INSERT INTO acts VALUES (?,?,?,?,?,?)",
+                        [
+                            .text(actID), .text(novelID), .text("Act \(position + 1)"),
+                            .integer(position), .real(now), .real(now),
+                        ])
+                }
                 try connection.execute(
                     "INSERT INTO chapters (id,act_id,title,position,created,updated) VALUES (?,?,?,0,?,?)",
-                    [.text(chapterID), .text(actID), .text("Chapter 1"), .real(now), .real(now)])
+                    [.text(chapterID), .text(actIDs[0]), .text("Chapter 1"), .real(now), .real(now)])
             }
             return novelID
         }

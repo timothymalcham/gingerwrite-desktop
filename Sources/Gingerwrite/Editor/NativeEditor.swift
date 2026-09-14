@@ -5,6 +5,7 @@ final class ManuscriptTextView: NSTextView {
     private let chapterUndoManager = UndoManager()
     override var undoManager: UndoManager? { chapterUndoManager }
     var compositionChanged: ((Bool) -> Void)?
+    var escapePressed: (() -> Void)?
 
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
         super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
@@ -16,7 +17,24 @@ final class ManuscriptTextView: NSTextView {
         compositionChanged?(false)
     }
 
+    override func cancelOperation(_ sender: Any?) {
+        guard !hasMarkedText(), let escapePressed else {
+            super.cancelOperation(sender)
+            return
+        }
+        escapePressed()
+    }
+
     override func paste(_ sender: Any?) { pasteAsPlainText(sender) }
+}
+
+final class ManuscriptScrollView: NSScrollView {
+    var focusActivity: (() -> Void)?
+
+    override func scrollWheel(with event: NSEvent) {
+        focusActivity?()
+        super.scrollWheel(with: event)
+    }
 }
 
 @MainActor
@@ -39,15 +57,20 @@ enum EditorConfiguration {
         textView.font =
             NSFont(name: "DMMono-Regular", size: size)
             ?? .monospacedSystemFont(ofSize: size, weight: .regular)
-        textView.textColor = .textColor
-        textView.backgroundColor = .textBackgroundColor
-        textView.insertionPointColor = .textColor
+        textView.textColor = TokyoNight.primaryTextNSColor
+        textView.backgroundColor = TokyoNight.canvasNSColor
+        textView.insertionPointColor = TokyoNight.primaryTextNSColor
+        textView.selectedTextAttributes = [
+            .backgroundColor: TokyoNight.selectionNSColor,
+            .foregroundColor: TokyoNight.primaryTextNSColor,
+        ]
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = size * 0.35
         paragraph.paragraphSpacing = size * 0.55
         textView.defaultParagraphStyle = paragraph
         textView.typingAttributes = [
-            .font: textView.font!, .foregroundColor: NSColor.textColor, .paragraphStyle: paragraph,
+            .font: textView.font!, .foregroundColor: TokyoNight.primaryTextNSColor,
+            .paragraphStyle: paragraph,
         ]
     }
 }
@@ -59,13 +82,18 @@ struct NativeEditor: NSViewRepresentable {
     let spelling: Bool
     let correction: Bool
     let isEditable: Bool
+    let focusMode: Bool
+    let exitFocusMode: () -> Void
+    let focusActivity: () -> Void
     let changed: (String, Bool) -> Void
     let compositionChanged: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSScrollView()
+        let scrollView = ManuscriptScrollView()
+        scrollView.backgroundColor = TokyoNight.canvasNSColor
+        scrollView.drawsBackground = true
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
         let textView = ManuscriptTextView(usingTextLayoutManager: true)
@@ -77,7 +105,7 @@ struct NativeEditor: NSViewRepresentable {
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
         textView.textContainer?.widthTracksTextView = true
-        textView.textContainerInset = NSSize(width: 32, height: 30)
+        textView.textContainerInset = editorInset
         EditorConfiguration.apply(to: textView, size: size, spelling: spelling, correction: correction)
         textView.isEditable = isEditable
         textView.string = initialBody
@@ -85,20 +113,28 @@ struct NativeEditor: NSViewRepresentable {
         textView.delegate = context.coordinator
         textView.compositionChanged = { composing in context.coordinator.parent.compositionChanged(composing)
         }
+        textView.escapePressed = focusMode ? { context.coordinator.parent.exitFocusMode() } : nil
+        scrollView.focusActivity = { context.coordinator.parent.focusActivity() }
         scrollView.documentView = textView
         return scrollView
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         context.coordinator.parent = self
-        guard let textView = scrollView.documentView as? NSTextView else { return }
+        guard let textView = scrollView.documentView as? ManuscriptTextView else { return }
         textView.isEditable = isEditable
+        textView.textContainerInset = editorInset
+        textView.escapePressed = focusMode ? { context.coordinator.parent.exitFocusMode() } : nil
         // Body changes belong exclusively to the editor. A chapter identity creates a new view.
         if textView.font?.pointSize != CGFloat(size) || textView.isContinuousSpellCheckingEnabled != spelling
             || textView.isAutomaticSpellingCorrectionEnabled != correction
         {
             EditorConfiguration.apply(to: textView, size: size, spelling: spelling, correction: correction)
         }
+    }
+
+    private var editorInset: NSSize {
+        NSSize(width: focusMode ? 48 : 32, height: focusMode ? 56 : 30)
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
@@ -108,6 +144,7 @@ struct NativeEditor: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
+            parent.focusActivity()
             parent.changed(textView.string, textView.hasMarkedText())
         }
     }
@@ -123,7 +160,7 @@ struct PlainField: NSViewRepresentable {
         let field = NSTextField(string: text)
         field.placeholderString = label
         field.setAccessibilityLabel(label)
-        field.font = NSFont(name: "DMMono-Regular", size: 13)
+        field.font = NSFont.systemFont(ofSize: 13)
         field.delegate = context.coordinator
         return field
     }
