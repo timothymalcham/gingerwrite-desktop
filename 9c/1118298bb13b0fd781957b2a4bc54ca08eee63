@@ -1,0 +1,20 @@
+AGENTS.md
+  s_8d39e5ee08d490::t_a2af35289057f4 42-45
+  s_8d39e5ee08d490::t_846c53be8ce0cb 1-41,46-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "9c1118298bb13b0fd781957b2a4bc54ca08eee63",
+  "prompts": {},
+  "sessions": {
+    "s_8d39e5ee08d490": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a016-3a13-78a1-88a9-da50bb3d7024",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
