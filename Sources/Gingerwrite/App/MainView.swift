@@ -520,6 +520,7 @@ struct MainView: View {
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(TokyoNight.primaryText)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 4)
                     }
                 }
                 StatRows(rows: goalRows(goal: goal, status: status))
