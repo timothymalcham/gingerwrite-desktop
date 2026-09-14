@@ -1,0 +1,21 @@
+docs/user-guide.md
+  s_8d39e5ee08d490::t_cda7f35eaf6bee 35-37
+Sources/Gingerwrite/App/MainView.swift
+  s_8d39e5ee08d490::t_cda7f35eaf6bee 518-523
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "ec1e4aebb955d39a62d8053f99dce728af181b79",
+  "prompts": {},
+  "sessions": {
+    "s_8d39e5ee08d490": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a016-3a13-78a1-88a9-da50bb3d7024",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
