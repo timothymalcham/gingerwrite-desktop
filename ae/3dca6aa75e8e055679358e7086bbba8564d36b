@@ -1,0 +1,70 @@
+Sources/Gingerwrite/Persistence/LibraryStore.swift
+  s_1205ba928ae38f::t_4e7044561e46fc 149,156-163,166
+Tests/GingerwriteTests/PersistenceTests.swift
+  s_1205ba928ae38f::t_4e7044561e46fc 23,259-261
+  s_1205ba928ae38f::t_9d0690500bde02 289
+Sources/Gingerwrite/App/MainView.swift
+  s_1205ba928ae38f::t_06ab2b46c4dfab 527-528,552-553,1045-1046
+  s_8d39e5ee08d490::t_4abc544b7114a8 218
+  s_8d39e5ee08d490::t_ceb930c7973646 690-709,711-712,718-724,739,741,761-764
+  s_8d39e5ee08d490::t_54285b2e33a2b3 715,751-759
+  s_8d39e5ee08d490::t_64a5eeac95fc22 725-726
+  s_8d39e5ee08d490::t_601b4e830657ee 46,100,173-178,185-186,188-189,192-198,200-204,206,209-210,213-214,216,226
+  s_8d39e5ee08d490::t_d34a439eff0ddf 60,126,180-181,191,205,208,212,215,217,219-225,411,667-668,673,675,680,682,686,689,738,740,744-747
+  s_8d39e5ee08d490::t_0cf2bfc26f0955 187,190,199,207,742-743,760
+  s_8d39e5ee08d490::t_781876178e69d3 124,410,415
+  s_8d39e5ee08d490::t_4679e1cce7acb8 102-108,110-120
+  s_8d39e5ee08d490::t_a08458e3344193 61,125,127-128,179,669,674,681,687,748-750
+  s_1205ba928ae38f::t_8af22b3be709d7 268-269,275-278,280-289,291,293
+  s_8d39e5ee08d490::t_a2d84616d0edaa 211
+  s_8d39e5ee08d490::t_9741ae19ebbcd8 713-714,716-717
+  s_8d39e5ee08d490::t_9f9ce0c1885ebc 184
+  s_8d39e5ee08d490::t_60c3bc7d20fac1 663-666,670-672,676-679,683-685,688,710,727-737
+  s_1205ba928ae38f::t_98213730a07831 1,4-44,49-53,56-57,59,62,74-81,85-86,88-91,95-99,137-142,157,170-172,227-229,231-233,238-257,259-260,263-267,279,294-296,298-409,412-414,416-436,438-484,486-526,529-551,554-662,765-873,875-882,884-949,959,967-969,971-974,978,981-983,987-991,994-995,1003,1005-1035,1037-1039,1044,1047,1049-1051,1053-1057,1059-1063
+  s_8d39e5ee08d490::t_69a57231fd96f5 182-183
+docs/design.md
+  s_8d39e5ee08d490::t_781876178e69d3 7-9
+  s_8d39e5ee08d490::t_a2d84616d0edaa 10
+  s_8d39e5ee08d490::t_d34a439eff0ddf 11-13
+Sources/Gingerwrite/App/GingerwriteApp.swift
+  s_1205ba928ae38f::t_116a64479655df 23,54,123
+Sources/Gingerwrite/Editor/NativeEditor.swift
+  s_8d39e5ee08d490::t_d34a439eff0ddf 31-39,87,94,117,138,147
+  s_8d39e5ee08d490::t_0cf2bfc26f0955 137
+  s_1205ba928ae38f::t_116a64479655df 60-66,72-73,95-96,163
+  s_8d39e5ee08d490::t_f326e4648319a0 116
+  s_8d39e5ee08d490::t_781876178e69d3 8,20-27,85-86,108,126-127,136
+  s_8d39e5ee08d490::t_76c474acbb150b 124
+  s_8d39e5ee08d490::t_eec595519dcc73 139
+docs/user-guide.md
+  s_8d39e5ee08d490::t_781876178e69d3 25,29
+  s_8d39e5ee08d490::t_d34a439eff0ddf 26-28
+Sources/Gingerwrite/App/AppModel.swift
+  s_1205ba928ae38f::t_4e7044561e46fc 127-131,271-275,278,281
+Tests/GingerwriteTests/EditorTests.swift
+  s_8d39e5ee08d490::t_2639e56054d681 8-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "ae3dca6aa75e8e055679358e7086bbba8564d36b",
+  "prompts": {},
+  "sessions": {
+    "s_1205ba928ae38f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a09f58-391b-7d12-83e0-b8ed1e708424",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    },
+    "s_8d39e5ee08d490": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a016-3a13-78a1-88a9-da50bb3d7024",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
