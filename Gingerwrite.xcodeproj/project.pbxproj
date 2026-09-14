@@ -1,0 +1,456 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        36A18D0B1FB6E0D3D0AE018A = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/App/AppModel.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        325381F595CFE2E8B990851A = {
+            isa = PBXBuildFile;
+            fileRef = 36A18D0B1FB6E0D3D0AE018A;
+        };
+        50F93CDCEF9EFE86A147DE26 = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/App/GingerwriteApp.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        755E02882E910A20A719EDE8 = {
+            isa = PBXBuildFile;
+            fileRef = 50F93CDCEF9EFE86A147DE26;
+        };
+        FC4F98F4D262EB3C53A5C7EF = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/App/MainView.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        9AA2E91E76C5DE1C63F9BEB6 = {
+            isa = PBXBuildFile;
+            fileRef = FC4F98F4D262EB3C53A5C7EF;
+        };
+        C209F375296BD0F996F33C90 = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/App/WindowCloseGuard.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        EEF48F022D27FDA5FC265C22 = {
+            isa = PBXBuildFile;
+            fileRef = C209F375296BD0F996F33C90;
+        };
+        35F201F6392A9B84E99D08FD = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/Editor/NativeEditor.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        F8A14B64547A67B5B93383A1 = {
+            isa = PBXBuildFile;
+            fileRef = 35F201F6392A9B84E99D08FD;
+        };
+        35FA9AE85EE2A06E42CD0042 = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/Editor/SaveCoordinator.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        6C4B2205AC3B117D42E8DAEE = {
+            isa = PBXBuildFile;
+            fileRef = 35FA9AE85EE2A06E42CD0042;
+        };
+        BA78E1BA6A0747F09509CF11 = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/Goals/GoalCalculator.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        AE8110E2A6CDFF6E924FC692 = {
+            isa = PBXBuildFile;
+            fileRef = BA78E1BA6A0747F09509CF11;
+        };
+        0ED1C385F3F8A825A51F74DB = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/Manuscripts/Models.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        5FFD5A4630BF387C639970B8 = {
+            isa = PBXBuildFile;
+            fileRef = 0ED1C385F3F8A825A51F74DB;
+        };
+        874F55CF083FCF59488A71E3 = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/Persistence/Database.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        1848748273C8725E12F02B83 = {
+            isa = PBXBuildFile;
+            fileRef = 874F55CF083FCF59488A71E3;
+        };
+        FDE7F0D2533FC36F39A7EF1D = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/Persistence/LibraryStore.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        EC99CC531FF4AF1990262829 = {
+            isa = PBXBuildFile;
+            fileRef = FDE7F0D2533FC36F39A7EF1D;
+        };
+        9DD5A6BB869643F99095E16D = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/Persistence/Records.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        47893106EED5EBA59723AAE5 = {
+            isa = PBXBuildFile;
+            fileRef = 9DD5A6BB869643F99095E16D;
+        };
+        5D1DB65E19BF0FFB3C4B35ED = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Tests/GingerwriteTests/AppModelTests.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        6164FF52F10CCD1FC629C3B9 = {
+            isa = PBXBuildFile;
+            fileRef = 5D1DB65E19BF0FFB3C4B35ED;
+        };
+        0E430C11F6E2A622F2851EE8 = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Tests/GingerwriteTests/DomainTests.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        4C2FA12830D447F95DAB0032 = {
+            isa = PBXBuildFile;
+            fileRef = 0E430C11F6E2A622F2851EE8;
+        };
+        C96120B37A209DA9C5B131EF = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Tests/GingerwriteTests/EditorTests.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        C637BF1DEA35542372BC32CF = {
+            isa = PBXBuildFile;
+            fileRef = C96120B37A209DA9C5B131EF;
+        };
+        BDE3524D75B19B0CC0C8F365 = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Tests/GingerwriteTests/PersistenceTests.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        84F625352AE33CF480A4BD48 = {
+            isa = PBXBuildFile;
+            fileRef = BDE3524D75B19B0CC0C8F365;
+        };
+        5C92EFD6B15FA49836D5494A = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Tests/GingerwriteTests/WordCountSchedulingTests.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        70EFCF7B5059E0D8BE55D7DE = {
+            isa = PBXBuildFile;
+            fileRef = 5C92EFD6B15FA49836D5494A;
+        };
+        04D3B602CDC8D51E1A3BB4D0 = {
+            isa = PBXFileReference;
+            lastKnownFileType = folder;
+            path = Sources/Gingerwrite/Resources/Fonts;
+            sourceTree = SOURCE_ROOT;
+        };
+        2879C39E241412AD34B5FCF9 = {
+            isa = PBXBuildFile;
+            fileRef = 04D3B602CDC8D51E1A3BB4D0;
+        };
+        38A007151ABE87CC01A5B6E9 = {
+            isa = PBXFileReference;
+            explicitFileType = wrapper.application;
+            path = Gingerwrite.app;
+            sourceTree = BUILT_PRODUCTS_DIR;
+        };
+        B7480EC88B7F22D0A4757273 = {
+            isa = PBXFileReference;
+            explicitFileType = wrapper.cfbundle;
+            path = GingerwriteTests.xctest;
+            sourceTree = BUILT_PRODUCTS_DIR;
+        };
+        FBDC4F23F93125BBEEAE800C = {
+            isa = PBXGroup;
+            name = Products;
+            children = (
+                38A007151ABE87CC01A5B6E9,
+                B7480EC88B7F22D0A4757273,
+            );
+            sourceTree = "<group>";
+        };
+        B28B7AF69320201D1CF206EB = {
+            isa = PBXGroup;
+            children = (
+                36A18D0B1FB6E0D3D0AE018A,
+                50F93CDCEF9EFE86A147DE26,
+                FC4F98F4D262EB3C53A5C7EF,
+                C209F375296BD0F996F33C90,
+                35F201F6392A9B84E99D08FD,
+                35FA9AE85EE2A06E42CD0042,
+                BA78E1BA6A0747F09509CF11,
+                0ED1C385F3F8A825A51F74DB,
+                874F55CF083FCF59488A71E3,
+                FDE7F0D2533FC36F39A7EF1D,
+                9DD5A6BB869643F99095E16D,
+                5D1DB65E19BF0FFB3C4B35ED,
+                0E430C11F6E2A622F2851EE8,
+                C96120B37A209DA9C5B131EF,
+                BDE3524D75B19B0CC0C8F365,
+                5C92EFD6B15FA49836D5494A,
+                04D3B602CDC8D51E1A3BB4D0,
+                FBDC4F23F93125BBEEAE800C,
+            );
+            sourceTree = "<group>";
+        };
+        BCE16DD0260827ECF338C787 = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                325381F595CFE2E8B990851A,
+                755E02882E910A20A719EDE8,
+                9AA2E91E76C5DE1C63F9BEB6,
+                EEF48F022D27FDA5FC265C22,
+                F8A14B64547A67B5B93383A1,
+                6C4B2205AC3B117D42E8DAEE,
+                AE8110E2A6CDFF6E924FC692,
+                5FFD5A4630BF387C639970B8,
+                1848748273C8725E12F02B83,
+                EC99CC531FF4AF1990262829,
+                47893106EED5EBA59723AAE5,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        0189424A5A60FED329FA868E = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                2879C39E241412AD34B5FCF9,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        7561BFB015D8F536760CB671 = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        6E431EB0650617AA1756B320 = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (
+                6164FF52F10CCD1FC629C3B9,
+                4C2FA12830D447F95DAB0032,
+                C637BF1DEA35542372BC32CF,
+                84F625352AE33CF480A4BD48,
+                70EFCF7B5059E0D8BE55D7DE,
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        1ABF84E55BD30AC2CEF8FC42 = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        89E1FD6268CC0F221A2BE178 = {
+            isa = XCBuildConfiguration;
+            name = Debug;
+            buildSettings = {
+                MACOSX_DEPLOYMENT_TARGET = 15.0;
+                SDKROOT = macosx;
+                SWIFT_VERSION = 5.0;
+                CLANG_ENABLE_MODULES = YES;
+                CODE_SIGN_IDENTITY = "-";
+                CODE_SIGN_STYLE = Automatic;
+                SWIFT_STRICT_CONCURRENCY = complete;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                ENABLE_TESTABILITY = YES;
+            };
+        };
+        E6DE6C99132752C914FEF632 = {
+            isa = XCBuildConfiguration;
+            name = Release;
+            buildSettings = {
+                MACOSX_DEPLOYMENT_TARGET = 15.0;
+                SDKROOT = macosx;
+                SWIFT_VERSION = 5.0;
+                CLANG_ENABLE_MODULES = YES;
+                CODE_SIGN_IDENTITY = "-";
+                CODE_SIGN_STYLE = Automatic;
+                SWIFT_STRICT_CONCURRENCY = complete;
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+            };
+        };
+        862894B703A6DEDF96A9DD6C = {
+            isa = XCConfigurationList;
+            buildConfigurations = (
+                89E1FD6268CC0F221A2BE178,
+                E6DE6C99132752C914FEF632,
+            );
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        E9B2E96ABC5F6856F2BE79CF = {
+            isa = XCBuildConfiguration;
+            name = Debug;
+            buildSettings = {
+                PRODUCT_BUNDLE_IDENTIFIER = app.gingerwrite.desktop;
+                PRODUCT_NAME = Gingerwrite;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+                INFOPLIST_KEY_CFBundleDisplayName = Gingerwrite;
+                MARKETING_VERSION = 0.1.0;
+                CURRENT_PROJECT_VERSION = 1;
+                OTHER_LDFLAGS = "-lsqlite3";
+                ENABLE_HARDENED_RUNTIME = YES;
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                ENABLE_TESTABILITY = YES;
+            };
+        };
+        5A8C91857F674E16E2724F47 = {
+            isa = XCBuildConfiguration;
+            name = Release;
+            buildSettings = {
+                PRODUCT_BUNDLE_IDENTIFIER = app.gingerwrite.desktop;
+                PRODUCT_NAME = Gingerwrite;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+                INFOPLIST_KEY_CFBundleDisplayName = Gingerwrite;
+                MARKETING_VERSION = 0.1.0;
+                CURRENT_PROJECT_VERSION = 1;
+                OTHER_LDFLAGS = "-lsqlite3";
+                ENABLE_HARDENED_RUNTIME = YES;
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+            };
+        };
+        F37922C48DA5978D02C9E50E = {
+            isa = XCConfigurationList;
+            buildConfigurations = (
+                E9B2E96ABC5F6856F2BE79CF,
+                5A8C91857F674E16E2724F47,
+            );
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        0F3D67935A4F199E058A017A = {
+            isa = XCBuildConfiguration;
+            name = Debug;
+            buildSettings = {
+                PRODUCT_BUNDLE_IDENTIFIER = app.gingerwrite.desktop.tests;
+                PRODUCT_NAME = GingerwriteTests;
+                GENERATE_INFOPLIST_FILE = YES;
+                TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gingerwrite.app/Contents/MacOS/Gingerwrite";
+                BUNDLE_LOADER = "$(TEST_HOST)";
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                ENABLE_TESTABILITY = YES;
+            };
+        };
+        20B70E15FDC36C625E57F658 = {
+            isa = XCBuildConfiguration;
+            name = Release;
+            buildSettings = {
+                PRODUCT_BUNDLE_IDENTIFIER = app.gingerwrite.desktop.tests;
+                PRODUCT_NAME = GingerwriteTests;
+                GENERATE_INFOPLIST_FILE = YES;
+                TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gingerwrite.app/Contents/MacOS/Gingerwrite";
+                BUNDLE_LOADER = "$(TEST_HOST)";
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+            };
+        };
+        61AF5D6BEA2D148C6F2833BF = {
+            isa = XCConfigurationList;
+            buildConfigurations = (
+                0F3D67935A4F199E058A017A,
+                20B70E15FDC36C625E57F658,
+            );
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        D799BAE6088A90139B415FCC = {
+            isa = PBXContainerItemProxy;
+            containerPortal = 98F54143AB4E86B28C3AFEE0;
+            proxyType = 1;
+            remoteGlobalIDString = 0E8A3AD980EC179856012B7E;
+            remoteInfo = Gingerwrite;
+        };
+        DE58E2B17C19600779694943 = {
+            isa = PBXTargetDependency;
+            target = 0E8A3AD980EC179856012B7E;
+            targetProxy = D799BAE6088A90139B415FCC;
+        };
+        0E8A3AD980EC179856012B7E = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = F37922C48DA5978D02C9E50E;
+            buildPhases = (
+                BCE16DD0260827ECF338C787,
+                7561BFB015D8F536760CB671,
+                0189424A5A60FED329FA868E,
+            );
+            buildRules = ();
+            dependencies = ();
+            name = Gingerwrite;
+            productName = Gingerwrite;
+            productReference = 38A007151ABE87CC01A5B6E9;
+            productType = "com.apple.product-type.application";
+        };
+        0A06C5E2DA34E686D888A695 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 61AF5D6BEA2D148C6F2833BF;
+            buildPhases = (
+                6E431EB0650617AA1756B320,
+                1ABF84E55BD30AC2CEF8FC42,
+            );
+            buildRules = ();
+            dependencies = (
+                DE58E2B17C19600779694943,
+            );
+            name = GingerwriteTests;
+            productName = GingerwriteTests;
+            productReference = B7480EC88B7F22D0A4757273;
+            productType = "com.apple.product-type.bundle.unit-test";
+        };
+        98F54143AB4E86B28C3AFEE0 = {
+            isa = PBXProject;
+            attributes = {
+                LastUpgradeCheck = 2660;
+            };
+            buildConfigurationList = 862894B703A6DEDF96A9DD6C;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            knownRegions = (
+                en,
+                Base,
+            );
+            mainGroup = B28B7AF69320201D1CF206EB;
+            productRefGroup = FBDC4F23F93125BBEEAE800C;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (
+                0E8A3AD980EC179856012B7E,
+                0A06C5E2DA34E686D888A695,
+            );
+        };
+    };
+    rootObject = 98F54143AB4E86B28C3AFEE0;
+}
