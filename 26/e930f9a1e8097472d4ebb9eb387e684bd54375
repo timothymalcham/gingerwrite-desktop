@@ -1,0 +1,25 @@
+docs/design.md
+  s_55122fa138625f::t_e24124cb20ff35 8-9
+  s_55122fa138625f::t_c3a5b7db61099b 10-15
+Sources/Gingerwrite/App/MainView.swift
+  s_55122fa138625f::t_e24124cb20ff35 95
+  s_55122fa138625f::t_c7bbb9d859f7f0 52-53,87-89,91-92,97-98,100-102,688-732
+  s_55122fa138625f::t_dd7391fb7505ab 90,99
+  s_55122fa138625f::t_55163c29b557c7 733-734
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "26e930f9a1e8097472d4ebb9eb387e684bd54375",
+  "prompts": {},
+  "sessions": {
+    "s_55122fa138625f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a44b-b010-7150-bc13-905059c60b5b",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
