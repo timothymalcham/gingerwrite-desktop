@@ -52,3 +52,7 @@ system's responsibility.
 Text export emits the novel title, acts, and chapters in order, separated by blank lines. Chapter
 bodies are inserted verbatim without trimming or normalization. Headings/separators are additional
 export text. Text export omits goals and database metadata.
+
+Markdown and DOCX files can be imported while creating a novel. Markdown source text is preserved;
+DOCX content is converted to plain editable text because chapter bodies are plain text. The imported
+copy becomes the first chapter, named after the source file, and the original file is left unchanged.

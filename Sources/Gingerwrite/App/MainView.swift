@@ -145,6 +145,11 @@ struct MainView: View {
                 }
             }
         }
+        .sheet(isPresented: $model.newNovelPresented) {
+            NewNovelSheet { title, document in
+                model.newNovel(title: title, document: document)
+            }
+        }
         .sheet(item: $novelSettings) { novel in
             NovelSettingsSheet(novel: novel, goal: model.library.goals[novel.id]) { title, goal, zone in
                 model.run {
@@ -244,7 +249,7 @@ struct MainView: View {
                     .font(.system(size: 18, weight: .medium))
                 Spacer()
                 Button {
-                    model.newNovel(title: "Untitled novel")
+                    model.presentNewNovel()
                 } label: {
                     Image(systemName: "doc.badge.plus")
                         .frame(width: 28, height: 28)
@@ -435,7 +440,7 @@ struct MainView: View {
                     Text("Your writing stays on this Mac.")
                 } actions: {
                     if model.novel == nil {
-                        Button("Create a novel") { model.newNovel(title: "Untitled novel") }
+                        Button("Create a novel") { model.presentNewNovel() }
                             .buttonStyle(.borderedProminent)
                     } else if let act = model.acts.first {
                         Button("Add chapter") { model.addChapter(act) }
@@ -1041,6 +1046,158 @@ struct RenameSheet: View {
         .font(.system(size: 13))
         .padding(24)
         .frame(width: 400)
+    }
+}
+
+struct NewNovelSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @State private var document: ImportedDocument?
+    @State private var choosingDocument = false
+    @State private var importingDocument = false
+    @State private var importError: String?
+    let create: (String, ImportedDocument?) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Create novel")
+                    .font(.system(size: 20, weight: .medium))
+                Text("Name your novel and optionally start with an existing document.")
+                    .foregroundStyle(TokyoNight.secondaryText)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Novel title")
+                    .font(.system(size: 12, weight: .medium))
+                PlainField(label: "Novel title", text: $title)
+                    .frame(height: 28)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Starting document")
+                    .font(.system(size: 12, weight: .medium))
+                documentPicker
+                Text(
+                    "Markdown and Word (.docx) are supported. Gingerwrite imports a copy and leaves the original unchanged."
+                )
+                .font(.system(size: 12))
+                .foregroundStyle(TokyoNight.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let importError {
+                Label(importError, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(TokyoNight.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Create novel") {
+                    create(title.trimmingCharacters(in: .whitespacesAndNewlines), document)
+                    dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(
+                    title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        || importingDocument)
+            }
+        }
+        .font(.system(size: 13))
+        .padding(26)
+        .frame(width: 520)
+        .tint(TokyoNight.accent)
+        .fileImporter(
+            isPresented: $choosingDocument,
+            allowedContentTypes: ManuscriptImporter.allowedContentTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first { importDocument(from: url) }
+            case .failure(let error):
+                importError = error.localizedDescription
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var documentPicker: some View {
+        if let document {
+            HStack(spacing: 12) {
+                Image(systemName: document.format == .markdown ? "doc.plaintext" : "doc.richtext")
+                    .foregroundStyle(TokyoNight.secondaryText)
+                    .frame(width: 16)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(document.sourceName)
+                        .lineLimit(1)
+                    Text(document.format.rawValue)
+                        .font(.system(size: 12))
+                        .foregroundStyle(TokyoNight.secondaryText)
+                }
+                Spacer(minLength: 8)
+                Button(importingDocument ? "Importing…" : "Replace…") { choosingDocument = true }
+                    .buttonStyle(.bordered)
+                    .disabled(importingDocument)
+                Button {
+                    self.document = nil
+                    importError = nil
+                } label: {
+                    Image(systemName: "xmark")
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Remove starting document")
+                .accessibilityLabel("Remove starting document")
+                .disabled(importingDocument)
+            }
+            .padding(12)
+            .background(TokyoNight.inset)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+        } else {
+            Button {
+                choosingDocument = true
+            } label: {
+                HStack(spacing: 8) {
+                    if importingDocument {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "doc.badge.plus")
+                    }
+                    Text(importingDocument ? "Importing…" : "Choose document…")
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.bordered)
+            .disabled(importingDocument)
+        }
+    }
+
+    private func importDocument(from url: URL) {
+        importingDocument = true
+        importError = nil
+        Task {
+            do {
+                let imported = try await Task.detached(priority: .userInitiated) {
+                    try ManuscriptImporter.load(from: url)
+                }.value
+                document = imported
+                if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    title = imported.chapterTitle
+                }
+            } catch {
+                importError = "Couldn’t import \(url.lastPathComponent): \(error.localizedDescription)"
+            }
+            importingDocument = false
+        }
     }
 }
 

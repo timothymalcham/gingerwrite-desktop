@@ -74,6 +74,16 @@
             isa = PBXBuildFile;
             fileRef = BA78E1BA6A0747F09509CF11;
         };
+        8BA4FBCF3A94EF4188C0E542 = {
+            isa = PBXFileReference;
+            lastKnownFileType = sourcecode.swift;
+            path = Sources/Gingerwrite/Manuscripts/DocumentImport.swift;
+            sourceTree = SOURCE_ROOT;
+        };
+        E53C2AE7F8EE56B73E451C6D = {
+            isa = PBXBuildFile;
+            fileRef = 8BA4FBCF3A94EF4188C0E542;
+        };
         0ED1C385F3F8A825A51F74DB = {
             isa = PBXFileReference;
             lastKnownFileType = sourcecode.swift;
@@ -205,6 +215,7 @@
                 35F201F6392A9B84E99D08FD,
                 35FA9AE85EE2A06E42CD0042,
                 BA78E1BA6A0747F09509CF11,
+                8BA4FBCF3A94EF4188C0E542,
                 0ED1C385F3F8A825A51F74DB,
                 874F55CF083FCF59488A71E3,
                 FDE7F0D2533FC36F39A7EF1D,
@@ -230,6 +241,7 @@
                 F8A14B64547A67B5B93383A1,
                 6C4B2205AC3B117D42E8DAEE,
                 AE8110E2A6CDFF6E924FC692,
+                E53C2AE7F8EE56B73E451C6D,
                 5FFD5A4630BF387C639970B8,
                 1848748273C8725E12F02B83,
                 EC99CC531FF4AF1990262829,

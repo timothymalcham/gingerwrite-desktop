@@ -143,12 +143,19 @@ final class LibraryStore: @unchecked Sendable {
         }
     }
 
-    func createNovel(title: String, timeZone: String = TimeZone.current.identifier) async throws -> String {
-        try await perform { connection in
+    func createNovel(
+        title: String, document: ImportedDocument? = nil,
+        timeZone: String = TimeZone.current.identifier
+    ) async throws -> String {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw StorageError.invalid("Enter a novel title.") }
+        return try await perform { connection in
             let novelID = UUID().uuidString
             let actIDs = (0..<3).map { _ in UUID().uuidString }
             let chapterID = UUID().uuidString
             let now = Date().timeIntervalSince1970
+            let chapterTitle = document?.chapterTitle ?? "Chapter 1"
+            let body = document?.body ?? ""
             try connection.transaction {
                 try connection.execute(
                     "INSERT INTO novels VALUES (?,?, 'en',?,?,?)",
@@ -162,8 +169,13 @@ final class LibraryStore: @unchecked Sendable {
                         ])
                 }
                 try connection.execute(
-                    "INSERT INTO chapters (id,act_id,title,position,created,updated) VALUES (?,?,?,0,?,?)",
-                    [.text(chapterID), .text(actIDs[0]), .text("Chapter 1"), .real(now), .real(now)])
+                    "INSERT INTO chapters (id,act_id,title,position,body,word_count,count_version,created,updated) "
+                        + "VALUES (?,?,?,0,?,?,?,?,?)",
+                    [
+                        .text(chapterID), .text(actIDs[0]), .text(chapterTitle), .text(body),
+                        .integer(WordCounter.count(body)), .integer(WordCounter.version), .real(now),
+                        .real(now),
+                    ])
             }
             return novelID
         }

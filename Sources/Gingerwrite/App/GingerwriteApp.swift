@@ -23,7 +23,9 @@ struct GingerwriteApp: App {
         .defaultSize(width: 1400, height: 850)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("New Novel") { model.newNovel(title: "Untitled novel") }.keyboardShortcut("n")
+                Button("New Novel…") { model.presentNewNovel() }
+                    .keyboardShortcut("n")
+                    .disabled(!model.canEdit)
             }
             CommandGroup(replacing: .saveItem) {
                 Button("Save") { Task { _ = await model.editor.flush() } }.keyboardShortcut("s")

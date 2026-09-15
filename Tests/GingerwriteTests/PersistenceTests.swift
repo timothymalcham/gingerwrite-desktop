@@ -53,6 +53,24 @@ final class PersistenceTests: XCTestCase {
         print("SQLite runtime: \(databaseSettings.sqliteVersion ?? "unknown")")
     }
 
+    func testCreateNovelAtomicallyImportsStartingDocumentWithoutWritingProgress() async throws {
+        let body = "# Opening\n\nThe river carried the light."
+        let document = ImportedDocument(
+            sourceName: "Opening.md", chapterTitle: "Opening", body: body, format: .markdown)
+        let novelID = try await store.createNovel(title: "  Imported novel  ", document: document)
+        let library = try await store.load()
+        let chapter = try XCTUnwrap(library.chapters.first)
+
+        XCTAssertEqual(library.novels.first?.title, "Imported novel")
+        XCTAssertEqual(
+            library.acts.filter { $0.novelID == novelID }.map(\.title), ["Act 1", "Act 2", "Act 3"])
+        XCTAssertEqual(chapter.title, "Opening")
+        XCTAssertEqual(chapter.wordCount, WordCounter.count(body))
+        XCTAssertEqual(library.progress[novelID], 0)
+        let importedChapter = try await store.loadChapter(id: chapter.id)
+        XCTAssertEqual(importedChapter.body, body)
+    }
+
     func testNormalizationOnlyChangeIsNotLost() async throws {
         _ = try await store.createNovel(title: "N")
         let chapter = try await store.load().chapters[0]

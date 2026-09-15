@@ -1,6 +1,8 @@
 # Gingerwrite quick start
 
-1. Create a novel. A default act and chapter are immediately writable.
+1. Create a novel and give it a title. You can optionally import a Markdown or Word (`.docx`) file as
+   the first chapter. Markdown source is preserved, while Word formatting is converted to editable
+   plain text. Gingerwrite imports a copy and does not modify the original file.
 2. Write in the main editor. “Saved” means the SQLite transaction committed. A short pause saves;
    continuous typing saves at most about every two seconds, except while composing marked text.
 3. Add acts and chapters from the outline. Use the act menu or a chapter's context menu to rename,

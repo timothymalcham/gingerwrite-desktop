@@ -1,8 +1,34 @@
+import AppKit
 import XCTest
 
 @testable import Gingerwrite
 
 final class DomainTests: XCTestCase {
+    func testMarkdownAndWordDocumentImport() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let markdownURL = folder.appendingPathComponent("Opening.md")
+        let markdownBody = "# Opening\n\nThe river carried the light.\n"
+        try markdownBody.write(to: markdownURL, atomically: true, encoding: .utf8)
+        let markdown = try ManuscriptImporter.load(from: markdownURL)
+        XCTAssertEqual(markdown.chapterTitle, "Opening")
+        XCTAssertEqual(markdown.body, markdownBody)
+        XCTAssertEqual(markdown.format, .markdown)
+
+        let wordURL = folder.appendingPathComponent("Draft.docx")
+        let attributed = NSAttributedString(string: "First paragraph\nSecond paragraph")
+        let wordData = try attributed.data(
+            from: NSRange(location: 0, length: attributed.length),
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML])
+        try wordData.write(to: wordURL)
+        let word = try ManuscriptImporter.load(from: wordURL)
+        XCTAssertEqual(word.chapterTitle, "Draft")
+        XCTAssertEqual(word.body, attributed.string + "\n")
+        XCTAssertEqual(word.format, .word)
+    }
+
     func testCountingPolicyAndUnicode() {
         let examples: [(String, Int)] = [
             ("", 0), (" \n\t", 0), ("... — !!!", 0), ("don't can’t mother-in-law", 3), ("42 3.14", 3),

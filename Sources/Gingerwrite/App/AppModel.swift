@@ -11,6 +11,7 @@ final class AppModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var busy = false
     @Published var focusMode = false
+    @Published var newNovelPresented = false
     @Published private(set) var now = Date()
     @Published private(set) var ready = false
     enum Selection: Equatable {
@@ -221,9 +222,14 @@ final class AppModel: ObservableObject {
         selectChapter(orderedChapters[current + direction])
     }
 
-    func newNovel(title: String) {
+    func presentNewNovel() {
+        guard canEdit else { return }
+        newNovelPresented = true
+    }
+
+    func newNovel(title: String, document: ImportedDocument? = nil) {
         guard ready else { return }
-        run { [self] in .novel(try await store.createNovel(title: title)) }
+        run { [self] in .novel(try await store.createNovel(title: title, document: document)) }
     }
 
     func addChapter(_ act: Act) {

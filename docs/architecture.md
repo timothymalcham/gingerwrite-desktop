@@ -33,6 +33,12 @@ Explicit save, switches, orderly quit, and sleep notifications request a flush. 
 power loss can lose edits since the last commit; in-progress IME input is not committed
 automatically.
 
+New novels are created from a naming sheet. An optional Markdown or DOCX source is read before the
+structural operation begins, then its editable text and cached count are inserted in the same
+transaction as the novel, default acts, and first chapter. Import is a copy: source files are never
+modified or kept as the live manuscript. Imported words establish the manuscript baseline and do not
+count as writing progress for the import day.
+
 Backup and export share the flush-and-report path but do not reconcile selection. Their failures and
 cancellations leave library readiness and the native editor session intact, preserving undo history.
 
