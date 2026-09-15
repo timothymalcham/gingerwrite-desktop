@@ -5,12 +5,14 @@ text, and settings use the font; system menus, dialogs, and the native find bar 
 typography. The SIL Open Font License is bundled with the font.
 
 A 270-point outline holds novels, acts, chapters, and structural actions. A 300-point inspector
-holds goals, spelling, and chapter statistics. The main writing area keeps a comfortable readable
-measure. Focus mode hides both sidebars and the window toolbar, adds quieter margins around the
-manuscript, and leaves only the writing canvas visible. Moving the pointer into the top 38 points
-fades in a compact bar with the native window controls, chapter title, and an exit control. The bar
-stays visible when the pointer leaves and hides when writing or scrolling resumes. Press Escape or
-⇧⌘F to return without revealing it. Each sidebar can also be hidden independently outside Focus mode.
+holds goals, spelling, and chapter statistics. Both sidebars can be resized by dragging their
+separators, within bounds that preserve a usable writing area. The main writing area keeps a
+comfortable readable measure. Focus mode hides both sidebars and the window toolbar, adds quieter
+margins around the manuscript, and leaves only the writing canvas visible. Moving the pointer into
+the top 38 points fades in a compact bar with the native window controls, chapter title, and an exit
+control. The bar stays visible when the pointer leaves and hides when writing or scrolling resumes.
+Press Escape or ⇧⌘F to return without revealing it. Each sidebar can also be hidden independently
+outside Focus mode.
 
 Semantic system colors provide light/dark text backgrounds, text, secondary text, separators,
 insertion point, and selection. The selected chapter has both a background and the accessibility

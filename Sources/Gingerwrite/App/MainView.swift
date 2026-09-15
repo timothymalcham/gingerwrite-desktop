@@ -49,6 +49,8 @@ struct MainView: View {
     @AppStorage("writingSize") private var writingSize = 17.0
     @AppStorage("spelling") private var spelling = true
     @AppStorage("correction") private var correction = false
+    @AppStorage("outlineSidebarWidth") private var outlineSidebarWidth = 270.0
+    @AppStorage("inspectorSidebarWidth") private var inspectorSidebarWidth = 300.0
     @State private var expandedNovels: Set<String> = []
     @State private var expandedActs: Set<String> = []
     @State private var rename: RenameRequest?
@@ -82,13 +84,22 @@ struct MainView: View {
     var body: some View {
         HStack(spacing: 0) {
             if outlineVisible && !model.focusMode {
-                librarySidebar.frame(width: 270)
-                divider
+                librarySidebar.frame(width: outlineSidebarWidth)
+                SidebarResizeHandle(
+                    width: $outlineSidebarWidth,
+                    range: 220...420,
+                    dragDirection: 1,
+                    label: "Resize novels sidebar")
             }
             editorColumn
+                .frame(minWidth: 400)
             if inspectorVisible && !model.focusMode {
-                divider
-                inspector.frame(width: 300)
+                SidebarResizeHandle(
+                    width: $inspectorSidebarWidth,
+                    range: 240...420,
+                    dragDirection: -1,
+                    label: "Resize inspector")
+                inspector.frame(width: inspectorSidebarWidth)
             }
         }
         .background(WindowCloseGuard(model: model))
@@ -671,6 +682,53 @@ struct MainView: View {
         let percentage = Int((abs(difference) * 100).rounded())
         if percentage < 5 { return "About the same length as your average chapter." }
         return "\(percentage)% \(difference > 0 ? "longer" : "shorter") than your average chapter."
+    }
+}
+
+private struct SidebarResizeHandle: View {
+    @Binding var width: Double
+    let range: ClosedRange<Double>
+    let dragDirection: Double
+    let label: String
+    @State private var dragOrigin: Double?
+
+    var body: some View {
+        Rectangle()
+            .fill(TokyoNight.divider)
+            .frame(width: 1)
+            .overlay {
+                Color.clear
+                    .frame(width: 9)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 1)
+                            .onChanged { value in
+                                if dragOrigin == nil { dragOrigin = width }
+                                setWidth(
+                                    (dragOrigin ?? width)
+                                        + Double(value.translation.width) * dragDirection)
+                            }
+                            .onEnded { _ in dragOrigin = nil }
+                    )
+                    .onHover { hovering in
+                        (hovering ? NSCursor.resizeLeftRight : NSCursor.arrow).set()
+                    }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityValue("\(Int(width.rounded())) points")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: setWidth(width + 20)
+                case .decrement: setWidth(width - 20)
+                @unknown default: break
+                }
+            }
+            .help("Drag to resize")
+    }
+
+    private func setWidth(_ newWidth: Double) {
+        width = min(max(newWidth, range.lowerBound), range.upperBound)
     }
 }
 
