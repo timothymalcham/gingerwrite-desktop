@@ -1,0 +1,52 @@
+Sources/Gingerwrite/App/MainView.swift
+  s_a37dcf205972aa::t_d70894f5cda246 1014
+  s_5c614296915268::t_3df70fab08fe93 5,136-137
+  s_5c614296915268::t_c4a034be6a5e16 50,435-436
+  s_a37dcf205972aa::t_c97f940d8168fd 427-428
+  s_5c614296915268::t_d791f8e5db4fdb 437-438
+Sources/Gingerwrite/App/GingerwriteApp.swift
+  s_5c614296915268::t_c4a034be6a5e16 109
+docs/design.md
+  s_5c614296915268::t_3df70fab08fe93 17-19
+  s_a37dcf205972aa::t_bd1ead8bd5b7a9 20-21,26-27
+  s_a37dcf205972aa::t_a24dfe979ec06c 22-25
+Tests/GingerwriteTests/EditorTests.swift
+  s_a37dcf205972aa::t_d70894f5cda246 123,125-129,151
+  s_5c614296915268::t_c4a034be6a5e16 69-75,78-82,85,88-90,95-97,100-101,103,131
+  s_5c614296915268::t_d791f8e5db4fdb 91-93
+  s_a37dcf205972aa::t_c97f940d8168fd 12-13,83-84,86-87,118
+  s_5c614296915268::t_cf5524a69544f9 76-77,94
+  s_5c614296915268::t_c9b02cce0d97fd 98-99
+  s_a37dcf205972aa::t_e60b998024d6aa 102,104-117,119-122,124,130,132-150,152
+Sources/Gingerwrite/Editor/NativeEditor.swift
+  s_5c614296915268::t_d791f8e5db4fdb 94-95
+  s_a37dcf205972aa::t_c97f940d8168fd 7-19,21-43,81,129-131,133-135,145,174,191
+  s_5c614296915268::t_c4a034be6a5e16 78-80,82-90,93,96-100,118,127-128,138
+  s_5c614296915268::t_c9b02cce0d97fd 91-92
+  s_a37dcf205972aa::t_bd1ead8bd5b7a9 20
+  s_a37dcf205972aa::t_f84a4e31fe368b 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "adcfe54416b51b028bd75296ec3532961db7d21d",
+  "prompts": {},
+  "sessions": {
+    "s_5c614296915268": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a46d-be5e-7091-b74b-1cc3918d9f9f",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    },
+    "s_a37dcf205972aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c880-93f6-7de0-bda5-7f93c9f18100",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
