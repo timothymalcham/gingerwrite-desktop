@@ -1,0 +1,21 @@
+docs/design.md
+  s_a37dcf205972aa::t_36a56464a0e6ea 21
+Sources/Gingerwrite/Editor/NativeEditor.swift
+  s_a37dcf205972aa::t_36a56464a0e6ea 259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "89567331a1438f46898dce6ccfaf2c05b6948b28",
+  "prompts": {},
+  "sessions": {
+    "s_a37dcf205972aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c880-93f6-7de0-bda5-7f93c9f18100",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
