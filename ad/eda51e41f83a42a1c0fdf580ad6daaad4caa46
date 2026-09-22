@@ -1,0 +1,31 @@
+Tests/GingerwriteTests/EditorTests.swift
+  s_a37dcf205972aa::t_7deec3e5e0ca30 154-166,168-223,225-226,228,233,243,245
+  s_a37dcf205972aa::t_c19ded6f5f36c0 38-39,167,224,227,229-232,234-242,244,246
+Sources/Gingerwrite/Editor/NativeEditor.swift
+  s_a37dcf205972aa::t_71b22ebcb89d7f 10-13,18-24,33-34,41-42,53-61,65-66,137,141,143-153,158-191,210,216,231-242,272,398
+  s_a37dcf205972aa::t_a899bbda57cfe9 202,205-208
+  s_a37dcf205972aa::t_6500cbb9b23251 95-116,128
+  s_a37dcf205972aa::t_3476dd9a6e9b10 7-9,67-94,117-127,129-136,138-140,142,154-157,192-195,203-204,243-244,266-271,273,289-291,327,334,363,367,381,384,396-397,399
+Sources/Gingerwrite/App/MainView.swift
+  s_a37dcf205972aa::t_d7d9b4fcd85fab 427-428
+Sources/Gingerwrite/Manuscripts/Models.swift
+  s_a37dcf205972aa::t_4965a9cadb6a7f 45-50
+docs/design.md
+  s_a37dcf205972aa::t_25aa7339d36648 34-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "adeda51e41f83a42a1c0fdf580ad6daaad4caa46",
+  "prompts": {},
+  "sessions": {
+    "s_a37dcf205972aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0c880-93f6-7de0-bda5-7f93c9f18100",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
