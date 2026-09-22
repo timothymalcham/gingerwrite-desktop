@@ -424,7 +424,8 @@ struct MainView: View {
         VStack(spacing: 0) {
             if let chapter = editor.chapter {
                 NativeEditor(
-                    chapterID: chapter.id, chapterTitle: chapter.summary.title, initialBody: editor.body,
+                    chapterID: chapter.id, chapterTitle: chapter.summary.title,
+                    actTitle: model.library.openingActTitle(for: chapter.summary), initialBody: editor.body,
                     size: writingSize,
                     spelling: spelling, correction: correction, isEditable: model.canEdit,
                     focusMode: model.focusMode, exitFocusMode: { model.focusMode = false },

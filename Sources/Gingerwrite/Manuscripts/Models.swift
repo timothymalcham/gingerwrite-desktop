@@ -42,6 +42,12 @@ struct Library: Sendable {
     var chapters: [ChapterSummary] = []
     var goals: [String: WritingGoal] = [:]
     var progress: [String: Int] = [:]
+
+    func openingActTitle(for chapter: ChapterSummary) -> String? {
+        let first = chapters.filter { $0.actID == chapter.actID }.min { $0.position < $1.position }
+        guard first?.id == chapter.id else { return nil }
+        return acts.first { $0.id == chapter.actID }?.title
+    }
 }
 
 enum WordCounter {

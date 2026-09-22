@@ -31,3 +31,10 @@ Standard native copy/paste, undo/redo, selection, spelling menus, and find are r
 Previous/Next Chapter commands offer keyboard navigation in addition to the outline. Use native
 keyboard focus settings for tab traversal of all controls. VoiceOver release validation across
 supported macOS versions remains part of M4.
+
+Chapter openings are flush left. The first letter is displayed as a two-line drop cap, with
+body text wrapping beside it; subsequent paragraphs retain their 1.5-em first-line indent.
+The original letter remains in the plain-text buffer for editing, copying, search, and word counts.
+A short opening reserves enough height for the drop cap before the next paragraph begins.
+The first chapter by position in each act displays the act's title above its chapter heading,
+in smaller type. This label follows act renames and chapter moves or reordering.

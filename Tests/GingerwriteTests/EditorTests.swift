@@ -35,7 +35,8 @@ final class EditorTests: XCTestCase {
         XCTAssertEqual(textView.inlinePredictionType, .no)
         XCTAssertFalse(textView.isAutomaticSpellingCorrectionEnabled)
         XCTAssertFalse(textView.isGrammarCheckingEnabled)
-        XCTAssertFalse(textView.isRichText)
+        XCTAssertTrue(textView.isRichText)
+        XCTAssertFalse(textView.usesFontPanel)
         textView.string = "cafe\u{301} 🌙 مرحبا"
         let initial = textView.string
         let insertionOffset = (initial as NSString).length
@@ -148,6 +149,99 @@ final class EditorTests: XCTestCase {
         XCTAssertEqual(textView.selectedRange(), NSRange(location: 4, length: 5))
         XCTAssertFalse(textView.undoManager?.canUndo ?? true)
         XCTAssertNotNil(textView.textLayoutManager)
+    }
+
+    func testOpeningParagraphAndDropCapSurviveSplitUndoAndSizeChanges() throws {
+        let view = ManuscriptTextView(usingTextLayoutManager: true)
+        view.frame = NSRect(x: 0, y: 0, width: 760, height: 600)
+        EditorConfiguration.apply(to: view, size: 17, spelling: false, correction: false)
+        let body = "Élan carried the story forward into another sentence.\nThe next paragraph."
+        view.string = body
+        view.applyManuscriptTypography(size: 17)
+        let storage = try XCTUnwrap(view.textStorage)
+        func style(at offset: Int) -> NSParagraphStyle {
+            storage.attribute(.paragraphStyle, at: offset, effectiveRange: nil) as! NSParagraphStyle
+        }
+        XCTAssertEqual(style(at: 0).firstLineHeadIndent, 0)
+        XCTAssertEqual(style(at: (body as NSString).range(of: "The next").location).firstLineHeadIndent, 25.5)
+        XCTAssertEqual(storage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .clear)
+        XCTAssertEqual((storage.attribute(.font, at: 1, effectiveRange: nil) as! NSFont).pointSize, 17)
+        view.setSelectedRange(NSRange(location: 5, length: 0))
+        view.undoManager?.beginUndoGrouping()
+        view.insertNewline(nil)
+        view.undoManager?.endUndoGrouping()
+        XCTAssertEqual(style(at: 6).firstLineHeadIndent, 25.5)
+        view.undoManager?.undo()
+        XCTAssertEqual(view.string, body)
+        let selection = view.selectedRange()
+        EditorConfiguration.apply(to: view, size: 22, spelling: false, correction: false)
+        XCTAssertEqual(view.string, body)
+        XCTAssertEqual(view.selectedRange(), selection)
+        XCTAssertEqual(style(at: 0).firstLineHeadIndent, 0)
+        XCTAssertNotNil(view.textLayoutManager)
+    }
+
+    func testDropCapKeepsComposedLetterAndClearsWhenOpeningIsDeleted() throws {
+        let view = ManuscriptTextView(usingTextLayoutManager: true)
+        EditorConfiguration.apply(to: view, size: 17, spelling: false, correction: false)
+        view.string = "E\u{301}lan begins."
+        view.applyManuscriptTypography(size: 17)
+        let storage = try XCTUnwrap(view.textStorage)
+        XCTAssertEqual(
+            storage.attribute(.font, at: 0, effectiveRange: nil) as? NSFont,
+            storage.attribute(.font, at: 1, effectiveRange: nil) as? NSFont)
+        view.insertText("", replacementRange: NSRange(location: 0, length: storage.length))
+        XCTAssertEqual(view.string, "")
+        XCTAssertTrue(view.textContainer?.exclusionPaths.isEmpty == true)
+        XCTAssertEqual((view.typingAttributes[.font] as? NSFont)?.pointSize, 17)
+        XCTAssertEqual((view.typingAttributes[.paragraphStyle] as? NSParagraphStyle)?.firstLineHeadIndent, 0)
+    }
+
+    func testActLabelFollowsFirstChapterAndRenaming() {
+        var library = Library()
+        library.acts = [Act(id: "act", novelID: "novel", title: "Act One", position: 0)]
+        let first = ChapterSummary(
+            id: "one", actID: "act", title: "One", position: 2, revision: 0, wordCount: 0)
+        var second = ChapterSummary(
+            id: "two", actID: "act", title: "Two", position: 7, revision: 0, wordCount: 0)
+        library.chapters = [second, first]
+        XCTAssertEqual(library.openingActTitle(for: first), "Act One")
+        XCTAssertNil(library.openingActTitle(for: second))
+        second.position = 0
+        library.chapters = [first, second]
+        library.acts[0].title = "Winter"
+        XCTAssertNil(library.openingActTitle(for: first))
+        XCTAssertEqual(library.openingActTitle(for: second), "Winter")
+        let view = ManuscriptTextView(usingTextLayoutManager: true)
+        view.configureHeading(title: "Two", actTitle: "Winter", size: 17, focusMode: false)
+        XCTAssertFalse(view.actHeading.isHidden)
+        XCTAssertLessThan(view.actHeading.font!.pointSize, view.chapterHeading.font!.pointSize)
+        XCTAssertLessThan(view.actHeading.frame.maxY, view.chapterHeading.frame.minY)
+        view.configureHeading(title: "One", size: 17, focusMode: false)
+        XCTAssertTrue(view.actHeading.isHidden)
+    }
+
+    func testOpeningLayoutProducesVisibleBodyLines() throws {
+        let view = ManuscriptTextView(usingTextLayoutManager: true)
+        view.frame = NSRect(x: 0, y: 0, width: 760, height: 600)
+        view.textContainer?.widthTracksTextView = true
+        EditorConfiguration.apply(to: view, size: 17, spelling: false, correction: false)
+        view.configureHeading(title: "Chapter", actTitle: "Act One", size: 17, focusMode: false)
+        view.string =
+            String(repeating: "First paragraph text for layout verification. ", count: 10)
+            + "\nSecond paragraph."
+        view.applyManuscriptTypography(size: 17)
+        view.layoutSubtreeIfNeeded()
+        let manager = try XCTUnwrap(view.textLayoutManager)
+        manager.ensureLayout(for: manager.documentRange)
+        manager.enumerateTextLayoutFragments(from: manager.documentRange.location, options: [.ensuresLayout])
+        { fragment in
+            for line in fragment.textLineFragments where line.characterRange.length > 0 {
+                XCTAssertGreaterThan(line.typographicBounds.height, 20)
+            }
+            return true
+        }
+        XCTAssertGreaterThan(manager.usageBoundsForTextContainer.height, 40)
     }
 
     func testSaveFailureRetainsBufferThenRetryAndSwitch() async throws {
