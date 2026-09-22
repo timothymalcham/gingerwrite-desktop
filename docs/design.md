@@ -18,7 +18,7 @@ Adaptive colors provide light/dark text backgrounds, text, secondary text, separ
 point, selection, and a distinct window-toolbar surface. The selected chapter has both a background
 and the accessibility selected trait. Save errors include text and an icon. System, Light, and Dark are selectable in
 Settings. Manuscript text defaults to 17 points, 1.55 line height, a 1.5-em first-line indent,
-no added space between paragraphs, zero tracking, and left alignment. Its centered writable measure is capped at 75
+no added space between paragraphs, zero tracking, and left alignment. Its centered writable measure is capped at 80
 monospaced characters. A centered chapter heading uses the chapter title from the outline and scrolls with the body.
 It starts below a 64-point top inset, increased to 80 points in Focus mode; the body follows
 with three ems of space. Rename the chapter in the outline to update this heading.

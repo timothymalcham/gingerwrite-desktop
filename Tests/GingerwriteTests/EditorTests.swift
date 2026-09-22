@@ -95,7 +95,7 @@ final class EditorTests: XCTestCase {
         let characterCount = contentWidth / font.maximumAdvancement.width
         XCTAssertEqual(
             characterCount, CGFloat(EditorTypography.maximumCharactersPerLine), accuracy: 0.001)
-        XCTAssertTrue((45...75).contains(Int(characterCount.rounded())))
+        XCTAssertEqual(characterCount, 80, accuracy: 0.001)
         XCTAssertEqual(EditorTypography.topInset(focusMode: false), 64)
         XCTAssertEqual(EditorTypography.topInset(focusMode: true), 80)
     }

@@ -256,7 +256,7 @@ enum EditorTypography {
     static let defaultPointSize = 17.0
     static let lineHeightMultiple = 1.55
     static let firstLineIndentInEms = 1.5
-    static let maximumCharactersPerLine = 75
+    static let maximumCharactersPerLine = 80
 
     static func font(size: Double) -> NSFont {
         NSFont(name: "DMMono-Regular", size: size)
