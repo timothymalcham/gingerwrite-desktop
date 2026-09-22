@@ -14,11 +14,17 @@ control. The bar stays visible when the pointer leaves and hides when writing or
 Press Escape or ⇧⌘F to return without revealing it. Each sidebar can also be hidden independently
 outside Focus mode.
 
-Semantic system colors provide light/dark text backgrounds, text, secondary text, separators,
-insertion point, and selection. The selected chapter has both a background and the accessibility
-selected trait. Save errors include text and an icon. System, Light, and Dark are selectable in
-Settings. Writing size ranges from 12–30 points; line and paragraph spacing scale with it. No app
-animation depends on motion settings.
+Adaptive colors provide light/dark text backgrounds, text, secondary text, separators, insertion
+point, selection, and a distinct window-toolbar surface. The selected chapter has both a background
+and the accessibility selected trait. Save errors include text and an icon. System, Light, and Dark are selectable in
+Settings. Manuscript text defaults to 17 points, 1.55 line height, a 1.5-em first-line indent,
+no added space between paragraphs, zero tracking, and left alignment. Its centered writable measure is capped at 70
+monospaced characters. A centered chapter heading uses the chapter title from the outline and scrolls with the body.
+It starts below a 64-point top inset, increased to 80 points in Focus mode; the body follows
+with three ems of space. Rename the chapter in the outline to update this heading.
+The heading is separate from the plain-text body and its word count. Existing body text,
+including manually typed titles and blank lines, is preserved; no markup or tabs are inserted.
+Writing size ranges from 12–30 points; the measure, line height, and indentation scale with it. No app animation depends on motion settings.
 
 The editor, title and target fields, outline actions, and save status have accessibility labels.
 Standard native copy/paste, undo/redo, selection, spelling menus, and find are retained.

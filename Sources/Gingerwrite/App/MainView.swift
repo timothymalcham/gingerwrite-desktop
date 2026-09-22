@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 enum TokyoNight {
+    static let chrome = adaptive(dark: 0x20242A, light: 0xF0F1F4)
     static let canvas = adaptive(dark: 0x1A1B26, light: 0xE6E7ED)
     static let sidebar = adaptive(dark: 0x16161E, light: 0xD5D6DB)
     static let inset = adaptive(dark: 0x14141B, light: 0xDCDDE3)
@@ -46,7 +47,7 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var model: AppModel
     @ObservedObject var editor: SaveCoordinator
-    @AppStorage("writingSize") private var writingSize = 17.0
+    @AppStorage("writingSize") private var writingSize = EditorTypography.defaultPointSize
     @AppStorage("spelling") private var spelling = true
     @AppStorage("correction") private var correction = false
     @AppStorage("outlineSidebarWidth") private var outlineSidebarWidth = 270.0
@@ -132,6 +133,8 @@ struct MainView: View {
                 }
             }
         }
+        .toolbarBackground(TokyoNight.chrome, for: .windowToolbar)
+        .toolbarBackground(.visible, for: .windowToolbar)
         .toolbar(model.focusMode ? .hidden : .visible, for: .windowToolbar)
         .onChange(of: model.focusMode) { _, focusMode in
             focusBarVisible = false
@@ -421,14 +424,18 @@ struct MainView: View {
         VStack(spacing: 0) {
             if let chapter = editor.chapter {
                 NativeEditor(
-                    chapterID: chapter.id, initialBody: editor.body, size: writingSize,
+                    chapterID: chapter.id, chapterTitle: chapter.summary.title, initialBody: editor.body,
+                    size: writingSize,
                     spelling: spelling, correction: correction, isEditable: model.canEdit,
                     focusMode: model.focusMode, exitFocusMode: { model.focusMode = false },
                     focusActivity: { if model.focusMode { setFocusBarVisible(false) } },
                     changed: { editor.edit($0, composing: $1) }, compositionChanged: editor.setComposition
                 )
                 .id(editor.sessionID)
-                .frame(maxWidth: model.focusMode ? 900 : 860)
+                .frame(
+                    maxWidth: EditorTypography.maximumEditorWidth(
+                        size: writingSize, focusMode: model.focusMode)
+                )
                 .frame(maxWidth: .infinity)
                 .background(TokyoNight.canvas)
             } else {
@@ -1004,7 +1011,7 @@ enum ChapterAnalysis {
     }
 
     static func statistics(for text: String, words: Int) -> ChapterStatistics {
-        let paragraphs = text.components(separatedBy: "\n\n").filter {
+        let paragraphs = text.components(separatedBy: .newlines).filter {
             !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }.count
         var sentences = 0

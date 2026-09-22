@@ -4,6 +4,43 @@ import SwiftUI
 final class ManuscriptTextView: NSTextView {
     private let chapterUndoManager = UndoManager()
     override var undoManager: UndoManager? { chapterUndoManager }
+    let chapterHeading = NSTextField(wrappingLabelWithString: "")
+    private var headingSize = 17.0
+    private var headingFocusMode = false
+
+    func configureHeading(title: String, size: Double, focusMode: Bool) {
+        headingSize = size
+        headingFocusMode = focusMode
+        chapterHeading.stringValue = title
+        chapterHeading.font = .systemFont(ofSize: size * 1.8, weight: .semibold)
+        chapterHeading.textColor = TokyoNight.primaryTextNSColor
+        chapterHeading.alignment = .center
+        chapterHeading.isSelectable = false
+        chapterHeading.setAccessibilityLabel("Chapter title")
+        setAccessibilityLabel("Chapter manuscript: \(title)")
+        if chapterHeading.superview == nil { addSubview(chapterHeading) }
+        layoutHeading()
+    }
+
+    override func layout() {
+        super.layout()
+        layoutHeading()
+    }
+
+    private func layoutHeading() {
+        guard chapterHeading.superview != nil else { return }
+        let inset = EditorTypography.horizontalInset(focusMode: headingFocusMode)
+        let width = max(1, bounds.width - inset * 2)
+        let height =
+            chapterHeading.cell?.cellSize(
+                forBounds: NSRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude)
+            ).height ?? headingSize * 2.2
+        let top = EditorTypography.topInset(focusMode: headingFocusMode)
+        chapterHeading.frame = NSRect(x: inset, y: top, width: width, height: height)
+        let bodyInset = NSSize(width: inset, height: top + height + headingSize * 3)
+        if textContainerInset != bodyInset { textContainerInset = bodyInset }
+    }
+
     var compositionChanged: ((Bool) -> Void)?
     var escapePressed: (() -> Void)?
 
@@ -38,6 +75,30 @@ final class ManuscriptScrollView: NSScrollView {
 }
 
 @MainActor
+enum EditorTypography {
+    static let defaultPointSize = 17.0
+    static let lineHeightMultiple = 1.55
+    static let firstLineIndentInEms = 1.5
+    static let maximumCharactersPerLine = 70
+
+    static func font(size: Double) -> NSFont {
+        NSFont(name: "DMMono-Regular", size: size)
+            ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+    }
+
+    static func horizontalInset(focusMode: Bool) -> CGFloat { focusMode ? 48 : 32 }
+
+    static func topInset(focusMode: Bool) -> CGFloat { focusMode ? 80 : 64 }
+
+    static func maximumEditorWidth(size: Double, focusMode: Bool) -> CGFloat {
+        let contentWidth =
+            font(size: size).maximumAdvancement.width
+            * CGFloat(maximumCharactersPerLine)
+        return contentWidth + (horizontalInset(focusMode: focusMode) * 2)
+    }
+}
+
+@MainActor
 enum EditorConfiguration {
     static func apply(to textView: NSTextView, size: Double, spelling: Bool, correction: Bool) {
         textView.isRichText = false
@@ -54,9 +115,7 @@ enum EditorConfiguration {
         textView.writingToolsBehavior = .none
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
-        textView.font =
-            NSFont(name: "DMMono-Regular", size: size)
-            ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+        textView.font = EditorTypography.font(size: size)
         textView.textColor = TokyoNight.primaryTextNSColor
         textView.backgroundColor = TokyoNight.canvasNSColor
         textView.insertionPointColor = TokyoNight.primaryTextNSColor
@@ -65,18 +124,25 @@ enum EditorConfiguration {
             .foregroundColor: TokyoNight.primaryTextNSColor,
         ]
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = size * 0.35
-        paragraph.paragraphSpacing = size * 0.55
+        paragraph.alignment = .left
+        paragraph.lineHeightMultiple = EditorTypography.lineHeightMultiple
+        paragraph.firstLineHeadIndent = size * EditorTypography.firstLineIndentInEms
+        paragraph.paragraphSpacing = 0
+        paragraph.paragraphSpacingBefore = 0
         textView.defaultParagraphStyle = paragraph
+        textView.textStorage?.addAttribute(
+            .paragraphStyle, value: paragraph,
+            range: NSRange(location: 0, length: (textView.string as NSString).length))
         textView.typingAttributes = [
             .font: textView.font!, .foregroundColor: TokyoNight.primaryTextNSColor,
-            .paragraphStyle: paragraph,
+            .paragraphStyle: paragraph, .kern: 0.0,
         ]
     }
 }
 
 struct NativeEditor: NSViewRepresentable {
     let chapterID: String
+    let chapterTitle: String
     let initialBody: String
     let size: Double
     let spelling: Bool
@@ -105,11 +171,10 @@ struct NativeEditor: NSViewRepresentable {
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
         textView.textContainer?.widthTracksTextView = true
-        textView.textContainerInset = editorInset
+        textView.configureHeading(title: chapterTitle, size: size, focusMode: focusMode)
         EditorConfiguration.apply(to: textView, size: size, spelling: spelling, correction: correction)
         textView.isEditable = isEditable
         textView.string = initialBody
-        textView.setAccessibilityLabel("Chapter manuscript")
         textView.delegate = context.coordinator
         textView.compositionChanged = { composing in context.coordinator.parent.compositionChanged(composing)
         }
@@ -123,7 +188,7 @@ struct NativeEditor: NSViewRepresentable {
         context.coordinator.parent = self
         guard let textView = scrollView.documentView as? ManuscriptTextView else { return }
         textView.isEditable = isEditable
-        textView.textContainerInset = editorInset
+        textView.configureHeading(title: chapterTitle, size: size, focusMode: focusMode)
         textView.escapePressed = focusMode ? { context.coordinator.parent.exitFocusMode() } : nil
         // Body changes belong exclusively to the editor. A chapter identity creates a new view.
         if textView.font?.pointSize != CGFloat(size) || textView.isContinuousSpellCheckingEnabled != spelling
@@ -131,10 +196,6 @@ struct NativeEditor: NSViewRepresentable {
         {
             EditorConfiguration.apply(to: textView, size: size, spelling: spelling, correction: correction)
         }
-    }
-
-    private var editorInset: NSSize {
-        NSSize(width: focusMode ? 48 : 32, height: focusMode ? 56 : 30)
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {

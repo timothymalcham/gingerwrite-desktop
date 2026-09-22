@@ -106,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct PreferencesView: View {
     @AppStorage("appearance") var appearance = "system"
-    @AppStorage("writingSize") var writingSize = 17.0
+    @AppStorage("writingSize") var writingSize = EditorTypography.defaultPointSize
     @AppStorage("spelling") var spelling = true
     @AppStorage("correction") var correction = false
     var body: some View {

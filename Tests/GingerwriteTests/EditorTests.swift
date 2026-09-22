@@ -9,7 +9,8 @@ final class EditorTests: XCTestCase {
         var activityCount = 0
         var changedBody = ""
         let editor = NativeEditor(
-            chapterID: "chapter", initialBody: "", size: 17, spelling: true, correction: false,
+            chapterID: "chapter", chapterTitle: "Chapter", initialBody: "", size: 17, spelling: true,
+            correction: false,
             isEditable: true, focusMode: true, exitFocusMode: {},
             focusActivity: { activityCount += 1 },
             changed: { body, _ in changedBody = body }, compositionChanged: { _ in })
@@ -63,6 +64,90 @@ final class EditorTests: XCTestCase {
         textView.unmarkText()
         XCTAssertFalse(textView.hasMarkedText())
         XCTAssertNotNil(textView.textLayoutManager, "Do not fall back to TextKit 1")
+    }
+
+    func testEditorTypographyUsesReadableDefaults() throws {
+        FontRegistration.register()
+        let textView = ManuscriptTextView(usingTextLayoutManager: true)
+        EditorConfiguration.apply(
+            to: textView, size: EditorTypography.defaultPointSize, spelling: true,
+            correction: false)
+
+        let font = try XCTUnwrap(textView.font)
+        XCTAssertEqual(font.pointSize, CGFloat(EditorTypography.defaultPointSize))
+        let paragraph = try XCTUnwrap(textView.defaultParagraphStyle)
+        XCTAssertEqual(paragraph.alignment, .left)
+        XCTAssertEqual(
+            paragraph.lineHeightMultiple, EditorTypography.lineHeightMultiple, accuracy: 0.001)
+        XCTAssertEqual(
+            paragraph.firstLineHeadIndent,
+            EditorTypography.defaultPointSize * EditorTypography.firstLineIndentInEms,
+            accuracy: 0.001)
+        XCTAssertEqual(paragraph.paragraphSpacing, 0)
+        XCTAssertEqual(paragraph.paragraphSpacingBefore, 0)
+        XCTAssertEqual((textView.typingAttributes[.kern] as? NSNumber)?.doubleValue, 0)
+
+        let inset = EditorTypography.horizontalInset(focusMode: false)
+        let contentWidth =
+            EditorTypography.maximumEditorWidth(
+                size: EditorTypography.defaultPointSize, focusMode: false) - (inset * 2)
+        let characterCount = contentWidth / font.maximumAdvancement.width
+        XCTAssertEqual(
+            characterCount, CGFloat(EditorTypography.maximumCharactersPerLine), accuracy: 0.001)
+        XCTAssertTrue((45...75).contains(Int(characterCount.rounded())))
+        XCTAssertEqual(EditorTypography.topInset(focusMode: false), 64)
+        XCTAssertEqual(EditorTypography.topInset(focusMode: true), 80)
+    }
+
+    func testReturnCreatesIndentedParagraphWithoutChangingBodyOrUndo() throws {
+        let textView = ManuscriptTextView(usingTextLayoutManager: true)
+        EditorConfiguration.apply(to: textView, size: 17, spelling: false, correction: false)
+        textView.string = "Opening paragraph."
+        let original = textView.string
+        textView.setSelectedRange(NSRange(location: (original as NSString).length, length: 0))
+        textView.undoManager?.beginUndoGrouping()
+        textView.insertNewline(nil)
+        textView.insertText("Next paragraph.", replacementRange: textView.selectedRange())
+        textView.undoManager?.endUndoGrouping()
+        XCTAssertEqual(textView.string, original + "\nNext paragraph.")
+        let paragraph = try XCTUnwrap(
+            textView.textStorage?.attribute(
+                .paragraphStyle, at: (original as NSString).length + 1,
+                effectiveRange: nil) as? NSParagraphStyle)
+        XCTAssertEqual(paragraph.firstLineHeadIndent, 25.5)
+        XCTAssertEqual(paragraph.paragraphSpacing, 0)
+        textView.undoManager?.undo()
+        XCTAssertEqual(textView.string, original)
+        textView.undoManager?.redo()
+        XCTAssertEqual(textView.string, original + "\nNext paragraph.")
+    }
+
+    func testParagraphCountRecognizesSingleReturnsAndIgnoresBlankLines() {
+        XCTAssertEqual(
+            ChapterAnalysis.statistics(for: "First.\nSecond.\n\nThird.\r\nFourth.", words: 4).paragraphs, 4)
+    }
+
+    func testHeadingResizesAndRenamesWithoutEditingManuscript() {
+        let textView = ManuscriptTextView(usingTextLayoutManager: true)
+        textView.frame = NSRect(x: 0, y: 0, width: 760, height: 600)
+        EditorConfiguration.apply(to: textView, size: 17, spelling: false, correction: false)
+        textView.string = "Body stays unchanged.\n\nIntentional blank line."
+        let body = textView.string
+        textView.setSelectedRange(NSRange(location: 4, length: 5))
+        textView.configureHeading(title: "Three Hunters", size: 17, focusMode: false)
+        XCTAssertEqual(textView.chapterHeading.alignment, .center)
+        XCTAssertGreaterThan(textView.chapterHeading.font!.pointSize, 17)
+        XCTAssertGreaterThan(textView.textContainerInset.height, textView.chapterHeading.frame.maxY)
+        let originalHeight = textView.chapterHeading.frame.height
+        textView.frame.size.width = 300
+        textView.configureHeading(
+            title: String(repeating: "Long chapter title ", count: 5), size: 20, focusMode: true)
+        XCTAssertGreaterThan(textView.chapterHeading.frame.height, originalHeight)
+        XCTAssertGreaterThan(textView.textContainerInset.height, textView.chapterHeading.frame.maxY)
+        XCTAssertEqual(textView.string, body)
+        XCTAssertEqual(textView.selectedRange(), NSRange(location: 4, length: 5))
+        XCTAssertFalse(textView.undoManager?.canUndo ?? true)
+        XCTAssertNotNil(textView.textLayoutManager)
     }
 
     func testSaveFailureRetainsBufferThenRetryAndSwitch() async throws {
