@@ -103,6 +103,10 @@ struct MainView: View {
                 inspector.frame(width: inspectorSidebarWidth)
             }
         }
+        .onChange(of: editor.sessionID, initial: true) { _, _ in
+            if let novelID = model.novelID { expandedNovels.insert(novelID) }
+            if let actID = editor.chapter?.summary.actID { expandedActs.insert(actID) }
+        }
         .background(WindowCloseGuard(model: model))
         .background(TokyoNight.canvas)
         .foregroundStyle(TokyoNight.primaryText)
@@ -423,6 +427,7 @@ struct MainView: View {
     private var editorColumn: some View {
         VStack(spacing: 0) {
             if let chapter = editor.chapter {
+                let sessionID = editor.sessionID
                 NativeEditor(
                     chapterID: chapter.id, chapterTitle: chapter.summary.title,
                     actTitle: model.library.openingActTitle(for: chapter.summary), initialBody: editor.body,
@@ -430,7 +435,9 @@ struct MainView: View {
                     spelling: spelling, correction: correction, isEditable: model.canEdit,
                     focusMode: model.focusMode, exitFocusMode: { model.focusMode = false },
                     focusActivity: { if model.focusMode { setFocusBarVisible(false) } },
-                    changed: { editor.edit($0, composing: $1) }, compositionChanged: editor.setComposition
+                    changed: { editor.edit($0, composing: $1) }, compositionChanged: editor.setComposition,
+                    initialSelection: model.initialSelection,
+                    selectionChanged: { model.rememberSelection($0, sessionID: sessionID) }
                 )
                 .id(editor.sessionID)
                 .frame(

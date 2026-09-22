@@ -10,6 +10,77 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(model.busy, "Operation did not finish")
     }
 
+    func testReopensMostRecentNovelAndRestoresEachNovelsChapterAndSelection() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let suite = "WritingLocationsTests." + UUID().uuidString
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer {
+            preferences.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let url = folder.appendingPathComponent("Library.sqlite")
+        let model = AppModel(url: url, preferences: preferences)
+        let firstNovel = try await model.store.createNovel(title: "First")
+        await model.reloadLibrary()
+        let laterAct = try XCTUnwrap(model.acts.last)
+        model.addChapter(laterAct)
+        try await waitForOperation(model)
+        let firstChapter = try XCTUnwrap(model.editor.chapter).id
+        model.editor.edit("Opening 🌙\nA later paragraph to resume.")
+        let firstRange = NSRange(location: 14, length: 5)
+        model.rememberSelection(firstRange, sessionID: model.editor.sessionID)
+        model.newNovel(title: "Second")
+        try await waitForOperation(model)
+        let secondNovel = try XCTUnwrap(model.novelID)
+        let secondChapter = try XCTUnwrap(model.editor.chapter).id
+        model.editor.edit("Second novel\nAnother paragraph")
+        let secondRange = NSRange(location: 20, length: 0)
+        model.rememberSelection(secondRange, sessionID: model.editor.sessionID)
+        let saved = await model.editor.flush()
+        XCTAssertTrue(saved)
+
+        let reopened = AppModel(url: url, preferences: preferences)
+        await reopened.reloadLibrary()
+        XCTAssertEqual(reopened.novelID, secondNovel)
+        XCTAssertEqual(reopened.editor.chapter?.id, secondChapter)
+        XCTAssertEqual(reopened.initialSelection, secondRange)
+        reopened.selectNovel(firstNovel)
+        try await waitForOperation(reopened)
+        XCTAssertEqual(reopened.editor.chapter?.id, firstChapter)
+        XCTAssertEqual(reopened.editor.chapter?.summary.actID, laterAct.id)
+        XCTAssertEqual(reopened.initialSelection, firstRange)
+        reopened.selectNovel(secondNovel)
+        try await waitForOperation(reopened)
+        XCTAssertEqual(reopened.initialSelection, secondRange)
+    }
+
+    func testStaleSelectionIsClampedAndDeletedChapterFallsBackPastEmptyAct() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let suite = "WritingLocationsTests." + UUID().uuidString
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer {
+            preferences.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let url = folder.appendingPathComponent("Library.sqlite")
+        let model = AppModel(url: url, preferences: preferences)
+        _ = try await model.store.createNovel(title: "Novel")
+        await model.reloadLibrary()
+        let original = try XCTUnwrap(model.editor.chapter).id
+        model.rememberSelection(NSRange(location: 999, length: 50), sessionID: model.editor.sessionID)
+        let reopened = AppModel(url: url, preferences: preferences)
+        await reopened.reloadLibrary()
+        XCTAssertEqual(reopened.initialSelection, NSRange(location: 0, length: 0))
+        let later = try await model.store.addChapter(actID: XCTUnwrap(model.acts.last).id)
+        try await model.store.delete(.chapters, id: original, includingChapters: true)
+        let afterDeletion = AppModel(url: url, preferences: preferences)
+        await afterDeletion.reloadLibrary()
+        XCTAssertEqual(afterDeletion.editor.chapter?.id, later)
+        let session = afterDeletion.editor.sessionID
+        afterDeletion.rememberSelection(NSRange(location: 99, length: 0), sessionID: UUID())
+        XCTAssertEqual(afterDeletion.editor.sessionID, session)
+    }
+
     func testBackupFailureAndSuccessPreserveEditorSession() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

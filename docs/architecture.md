@@ -42,6 +42,16 @@ count as writing progress for the import day.
 Backup and export share the flush-and-report path but do not reconcile selection. Their failures and
 cancellations leave library readiness and the native editor session intact, preserving undo history.
 
+## Resuming writing
+
+Local UserDefaults remember the last active novel and each novel's last chapter and UTF-16 cursor
+or selection range, scoped to the library path. Launch and novel switching restore that chapter,
+reveal its act in the outline, and scroll the editor to the saved selection. Selection changes and
+committed typing update this UI state; marked text is excluded. Stale editor sessions cannot replace
+the current location. Missing novels or chapters fall back to the first available item, and offsets
+are clamped to the current body. This UI state does not change the database schema or travel with
+manuscript backups.
+
 ## Concurrency and counts
 
 The UI and save coordinator are main-actor isolated. One dedicated serial queue opens, migrates,

@@ -16,22 +16,32 @@ final class AppModel: ObservableObject {
     @Published private(set) var ready = false
     enum Selection: Equatable {
         case current
+        case resume
         case first
         case novel(String)
         case chapter(String)
     }
-    private var pendingSelection: Selection = .first
+    private var pendingSelection: Selection = .resume
+    private let preferences: UserDefaults
+    private let locationKey: String
+    private var locations: WritingLocations
+    private(set) var initialSelection = NSRange(location: 0, length: 0)
     var canEdit: Bool { ready && !busy }
     private var refreshGeneration = 0
     private var refreshTask: Task<Void, Never>?
     private var backupTask: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
 
-    init(url: URL? = nil) {
+    init(url: URL? = nil, preferences: UserDefaults = .standard) {
         let libraryURL =
             url
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Gingerwrite/Library.sqlite")
+        self.preferences = preferences
+        locationKey = "writingLocations." + libraryURL.standardizedFileURL.path
+        locations =
+            preferences.data(forKey: locationKey)
+            .flatMap { try? JSONDecoder().decode(WritingLocations.self, from: $0) } ?? WritingLocations()
         store = LibraryStore(url: libraryURL)
         editor = SaveCoordinator(store: store)
         editor.committed = { [weak self] chapter in
@@ -119,12 +129,15 @@ final class AppModel: ObservableObject {
         var selectedChapterID = editor.chapter?.id
         switch pendingSelection {
         case .current: break
+        case .resume:
+            selectedNovelID = locations.lastNovelID
+            selectedChapterID = selectedNovelID.flatMap { locations.novels[$0]?.chapterID }
         case .first:
             selectedNovelID = nil
             selectedChapterID = nil
         case .novel(let id):
             selectedNovelID = id
-            selectedChapterID = nil
+            selectedChapterID = locations.novels[id]?.chapterID
         case .chapter(let id):
             selectedChapterID = id
             if let actID = updatedLibrary.chapters.first(where: { $0.id == id })?.actID {
@@ -142,7 +155,7 @@ final class AppModel: ObservableObject {
         }
         let summary =
             chapters.first { $0.id == selectedChapterID }
-            ?? acts.first.flatMap { act in chapters.first { $0.actID == act.id } }
+            ?? chapters.first
         let replaceEditor =
             pendingSelection == .first || !ready || summary?.id != editor.chapter?.id
             || summary?.revision != editor.chapter?.revision
@@ -155,9 +168,37 @@ final class AppModel: ObservableObject {
         library = updatedLibrary
         novelID = selectedNovelID
         now = date
-        if replaceEditor { editor.open(document) }
+        if replaceEditor {
+            let savedLocation = selectedNovelID.flatMap { locations.novels[$0] }
+            initialSelection =
+                savedLocation?.chapterID == document?.id
+                ? savedLocation?.selection(in: document?.body ?? "") ?? NSRange(location: 0, length: 0)
+                : NSRange(location: 0, length: 0)
+            editor.open(document)
+        }
         ready = true
         pendingSelection = .current
+        locations.lastNovelID = novelID
+        if replaceEditor, let novelID {
+            locations.novels[novelID] = WritingLocation(
+                chapterID: editor.chapter?.id, offset: initialSelection.location,
+                length: initialSelection.length)
+        }
+        persistLocations()
+    }
+
+    func rememberSelection(_ range: NSRange, sessionID: UUID) {
+        guard ready, editor.sessionID == sessionID, let novelID, let chapter = editor.chapter else { return }
+        locations.lastNovelID = novelID
+        locations.novels[novelID] = WritingLocation(
+            chapterID: chapter.id, offset: range.location, length: range.length)
+        persistLocations()
+    }
+
+    private func persistLocations() {
+        if let data = try? JSONEncoder().encode(locations) {
+            preferences.set(data, forKey: locationKey)
+        }
     }
 
     func reloadLibrary() async {
@@ -314,5 +355,23 @@ final class AppModel: ObservableObject {
             try await store.restore(from: url)
             return .first
         }
+    }
+}
+
+// UI state stays outside the authoritative manuscript database and its backups.
+private struct WritingLocations: Codable {
+    var lastNovelID: String?
+    var novels: [String: WritingLocation] = [:]
+}
+
+private struct WritingLocation: Codable {
+    var chapterID: String?
+    var offset: Int
+    var length: Int
+
+    func selection(in body: String) -> NSRange {
+        let count = (body as NSString).length
+        let start = min(max(0, offset), count)
+        return NSRange(location: start, length: min(max(0, length), count - start))
     }
 }

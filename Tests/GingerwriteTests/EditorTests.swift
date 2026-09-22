@@ -5,6 +5,27 @@ import XCTest
 
 @MainActor
 final class EditorTests: XCTestCase {
+    func testSelectionChangesReportUTF16LocationWithoutRecordingComposition() {
+        var selections: [NSRange] = []
+        let editor = NativeEditor(
+            chapterID: "chapter", chapterTitle: "Chapter", initialBody: "", size: 17,
+            spelling: false, correction: false, isEditable: true, focusMode: false,
+            exitFocusMode: {}, focusActivity: {}, changed: { _, _ in }, compositionChanged: { _ in },
+            selectionChanged: { selections.append($0) })
+        let coordinator = NativeEditor.Coordinator(editor)
+        let textView = ManuscriptTextView(usingTextLayoutManager: true)
+        textView.string = "🌙\nNext paragraph"
+        textView.setSelectedRange(NSRange(location: 3, length: 4))
+        let notification = Notification(name: NSTextView.didChangeSelectionNotification, object: textView)
+        coordinator.textViewDidChangeSelection(notification)
+        XCTAssertEqual(selections, [NSRange(location: 3, length: 4)])
+        textView.setMarkedText(
+            "に", selectedRange: NSRange(location: 1, length: 0),
+            replacementRange: textView.selectedRange())
+        coordinator.textViewDidChangeSelection(notification)
+        XCTAssertEqual(selections.count, 1)
+    }
+
     func testTextChangesReportFocusActivity() {
         var activityCount = 0
         var changedBody = ""

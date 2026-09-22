@@ -2,6 +2,18 @@ import AppKit
 import SwiftUI
 
 final class ManuscriptTextView: NSTextView {
+    var pendingSelection: NSRange?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, let selection = pendingSelection else { return }
+        pendingSelection = nil
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window != nil else { return }
+            self.scrollRangeToVisible(selection)
+        }
+    }
+
     private let chapterUndoManager = UndoManager()
     override var undoManager: UndoManager? { chapterUndoManager }
     let actHeading = NSTextField(wrappingLabelWithString: "")
@@ -342,6 +354,8 @@ struct NativeEditor: NSViewRepresentable {
     let focusActivity: () -> Void
     let changed: (String, Bool) -> Void
     let compositionChanged: (Bool) -> Void
+    var initialSelection = NSRange(location: 0, length: 0)
+    var selectionChanged: (NSRange) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -365,6 +379,11 @@ struct NativeEditor: NSViewRepresentable {
         textView.isEditable = isEditable
         textView.string = initialBody
         textView.applyManuscriptTypography(size: size)
+        let count = (initialBody as NSString).length
+        let start = min(max(0, initialSelection.location), count)
+        let selection = NSRange(location: start, length: min(max(0, initialSelection.length), count - start))
+        textView.setSelectedRange(selection)
+        textView.pendingSelection = selection
         textView.delegate = context.coordinator
         textView.compositionChanged = { composing in context.coordinator.parent.compositionChanged(composing)
         }
@@ -395,12 +414,15 @@ struct NativeEditor: NSViewRepresentable {
 
         func textViewDidChangeSelection(_ notification: Notification) {
             (notification.object as? ManuscriptTextView)?.updateBodyTypingAttributes()
+            guard let textView = notification.object as? NSTextView, !textView.hasMarkedText() else { return }
+            parent.selectionChanged(textView.selectedRange())
         }
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
             parent.focusActivity()
             parent.changed(textView.string, textView.hasMarkedText())
+            if !textView.hasMarkedText() { parent.selectionChanged(textView.selectedRange()) }
         }
     }
 }
