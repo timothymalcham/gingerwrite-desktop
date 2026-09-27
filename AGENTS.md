@@ -49,3 +49,25 @@ screenshots for visual changes. Call out schema, migration, backup, or data-loss
 Manuscripts remain local and authoritative. Never add telemetry, cloud transmission, or generated
 prose without an explicit product decision. Do not commit local databases, backups, build products,
 or signing credentials.
+
+## Agent skills
+
+### Issue tracker
+
+Track issues and specs in GitHub Issues for `timothymalcham/gingerwrite-desktop`.
+See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`.
+See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Use the single-context glossary in `CONTEXT.md` and ADRs in `docs/decisions/`.
+Read `docs/agents/domain.md` before exploring an affected domain.
+
+### Workflow
+
+See `docs/agents/workflow.md` for skill selection, installation provenance, and the Swift/XCTest
+feedback loop. Use the existing repository standards and product constraints when applying skills.
