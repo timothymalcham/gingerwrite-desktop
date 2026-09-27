@@ -1,0 +1,30 @@
+CONTEXT.md
+  s_fa9ceecca01f3a::t_891a7c447784b3 1-62
+docs/agents/issue-tracker.md
+  s_fa9ceecca01f3a::t_1c6d0876f5082f 34
+  s_fa9ceecca01f3a::t_891a7c447784b3 1-33,35-44
+docs/agents/triage-labels.md
+  s_fa9ceecca01f3a::t_891a7c447784b3 1-15
+docs/agents/domain.md
+  s_fa9ceecca01f3a::t_891a7c447784b3 1-36
+docs/agents/workflow.md
+  s_fa9ceecca01f3a::t_891a7c447784b3 1-68
+AGENTS.md
+  s_fa9ceecca01f3a::t_891a7c447784b3 52-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "1bc830e33a0cb6bd7341229e73071a8fc82ef2ea",
+  "prompts": {},
+  "sessions": {
+    "s_fa9ceecca01f3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0e224-7abf-71c2-9758-0b09555d23d7",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
