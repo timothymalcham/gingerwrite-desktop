@@ -6,17 +6,17 @@ typography. The SIL Open Font License is bundled with the fonts.
 
 A 250-point typographic outline holds novels, acts, and chapters without decorative folder or file
 icons. A 280-point inspector uses a full-width editorial tab bar for goals, spelling, and chapter
-statistics. Both sidebars can be resized by dragging their hairline separators, within bounds that
-preserve a usable writing area. The main writing area keeps a comfortable editorial measure. Focus
-mode hides both sidebars and the window toolbar, adds quieter margins around the manuscript, and
-leaves only the writing canvas visible. Moving the pointer into the top 38 points fades in a compact
-bar with the native window controls, chapter title, and an exit control. The bar stays visible when
-the pointer leaves and hides when writing or scrolling resumes. Press Escape or ⇧⌘F to return
-without revealing it. Each sidebar can also be hidden independently outside Focus mode.
+statistics. Both sidebars can be resized by dragging their edges, within bounds that preserve a
+usable writing area. The main writing area keeps a comfortable editorial measure. Focus mode hides
+both sidebars and the window toolbar, adds quieter margins around the manuscript, and leaves only
+the writing canvas visible. Moving the pointer into the top 38 points fades in a compact bar with
+the native window controls, chapter title, and an exit control. The bar stays visible when the
+pointer leaves and hides when writing or scrolling resumes. Press Escape or ⇧⌘F to return without
+revealing it. Each sidebar can also be hidden independently outside Focus mode.
 
 Adaptive warm editorial colors provide warm charcoal/obsidian dark surfaces and warm archival paper
-light surfaces, translucent hairline dividers, warm ink text, and a restrained ginger accent for
-active indicators, the insertion point, and text selection. The window toolbar blends seamlessly
+light surfaces, subtle tonal separation without divider lines, warm ink text, and a restrained
+ginger accent for active indicators, the insertion point, and text selection. The window toolbar blends seamlessly
 with the column surfaces without a titlebar separator. The selected chapter has a subtle warm wash,
 a leading accent hairline, and the accessibility selected trait. Save errors include text and an
 icon. System, Light, and Dark are selectable in Settings. Manuscript text defaults to 18 points, 1.5 line height (via `lineSpacing` so the insertion point

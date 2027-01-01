@@ -7,7 +7,7 @@ enum EditorialTheme {
     static let inset = adaptive(dark: 0x1D1B18, light: 0xEAE4DA)
     static let selection = adaptive(dark: 0x23201C, light: 0xE7E0D5)
     static let hover = adaptive(dark: 0x1B1916, light: 0xEDE7DD)
-    static let divider = adaptive(
+    static let subtleBorder = adaptive(
         dark: NSColor(srgbRed: 1.0, green: 0.97, blue: 0.93, alpha: 0.075),
         light: NSColor(srgbRed: 0.15, green: 0.13, blue: 0.11, alpha: 0.085))
     static let primaryText = adaptive(dark: 0xEAE4DA, light: 0x24201C)
@@ -199,10 +199,6 @@ struct MainView: View {
         }
     }
 
-    private var hairline: some View {
-        Rectangle().fill(EditorialTheme.divider)
-    }
-
     @ViewBuilder
     private var focusBar: some View {
         if model.focusMode {
@@ -243,10 +239,6 @@ struct MainView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 38)
             .background(EditorialTheme.sidebar.opacity(focusBarVisible ? 0.96 : 0))
-            .overlay(alignment: .bottom) {
-                hairline.frame(height: 1)
-                    .opacity(focusBarVisible ? 1 : 0)
-            }
             .accessibilityHidden(!focusBarVisible)
             .offset(y: -focusBarTopInset)
         }
@@ -299,7 +291,6 @@ struct MainView: View {
                 .padding(.bottom, 16)
             }
 
-            hairline.frame(maxWidth: .infinity).frame(height: 1)
             HStack(spacing: 8) {
                 Menu {
                     Button("Back Up…") { model.backup() }
@@ -520,7 +511,6 @@ struct MainView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .background(EditorialTheme.inset)
-                .overlay(alignment: .top) { hairline.frame(height: 1) }
             }
             if editor.errorMessage != nil {
                 HStack(spacing: 10) {
@@ -537,7 +527,6 @@ struct MainView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .background(EditorialTheme.inset)
-                .overlay(alignment: .top) { hairline.frame(height: 1) }
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
@@ -596,82 +585,28 @@ struct MainView: View {
                 goal: goal, words: model.total, now: model.now,
                 calendar: GoalCalculator.calendar(timeZone: novel.timeZone))
         {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(model.total.formatted())
-                                .font(EditorialFont.regular(28))
-                                .monospacedDigit()
-                                .foregroundStyle(EditorialTheme.primaryText)
-                            Text("/ \(goal.target.formatted())")
-                                .font(.system(size: 12.5))
-                                .monospacedDigit()
-                                .foregroundStyle(EditorialTheme.quietText)
-                        }
-                        Text(goalSummary(status))
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(EditorialTheme.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+            VStack(alignment: .leading, spacing: 28) {
+                GoalProgressBlock(
+                    label: "MANUSCRIPT",
+                    value: model.total,
+                    target: goal.target,
+                    summary: goalSummary(status),
+                    progress: goalProgress(target: goal.target),
+                    accent: status.state == .complete ? EditorialTheme.success : EditorialTheme.accent
+                )
 
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(EditorialTheme.inset)
-                            Capsule().fill(EditorialTheme.accent).frame(
-                                width: max(0, geometry.size.width * goalProgress(target: goal.target)))
-                        }
-                    }
-                    .frame(height: 3)
-
-                    if let daily = GoalCalculator.dailyProgress(
-                        goal: goal, words: model.total, todayNetChange: todayNetWordChange,
-                        now: model.now, calendar: GoalCalculator.calendar(timeZone: novel.timeZone))
-                    {
-                        hairline.frame(height: 1)
-                            .padding(.vertical, 6)
-
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text("TODAY")
-                                    .font(.system(size: 10, weight: .medium))
-                                    .tracking(1.3)
-                                    .foregroundStyle(EditorialTheme.quietText)
-                                Spacer()
-                                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                    Text(daily.written.formatted())
-                                        .font(.system(size: 12.5, weight: .medium))
-                                        .monospacedDigit()
-                                        .foregroundStyle(
-                                            daily.isComplete
-                                                ? EditorialTheme.success : EditorialTheme.primaryText)
-                                    Text("/ \(daily.target.formatted())")
-                                        .font(.system(size: 12))
-                                        .monospacedDigit()
-                                        .foregroundStyle(EditorialTheme.quietText)
-                                }
-                            }
-
-                            GeometryReader { geometry in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(EditorialTheme.inset)
-                                    Capsule()
-                                        .fill(
-                                            daily.isComplete
-                                                ? EditorialTheme.success : EditorialTheme.accent
-                                        )
-                                        .frame(width: max(0, geometry.size.width * daily.fraction))
-                                }
-                            }
-                            .frame(height: 3)
-
-                            Text(dailyProgressMessage(daily))
-                                .font(.system(size: 12.5))
-                                .foregroundStyle(EditorialTheme.secondaryText)
-                                .lineSpacing(3)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                if let daily = GoalCalculator.dailyProgress(
+                    goal: goal, words: model.total, todayNetChange: todayNetWordChange,
+                    now: model.now, calendar: GoalCalculator.calendar(timeZone: novel.timeZone))
+                {
+                    GoalProgressBlock(
+                        label: "TODAY",
+                        value: daily.written,
+                        target: daily.target,
+                        summary: dailyProgressMessage(daily),
+                        progress: daily.fraction,
+                        accent: daily.isComplete ? EditorialTheme.success : EditorialTheme.accent
+                    )
                 }
 
                 StatRows(rows: goalRows(goal: goal, status: status))
@@ -722,8 +657,8 @@ struct MainView: View {
                         ? "No words flagged by macOS spelling in this chapter."
                         : "Flagged in the current chapter. Repeated words are grouped.")
                 if !misspellings.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(Array(misspellings.enumerated()), id: \.element.id) { index, item in
+                    VStack(spacing: 12) {
+                        ForEach(misspellings) { item in
                             HStack(alignment: .firstTextBaseline) {
                                 Text(item.word)
                                     .font(EditorialFont.regular(14))
@@ -736,12 +671,9 @@ struct MainView: View {
                                         .foregroundStyle(EditorialTheme.quietText)
                                 }
                             }
-                            .padding(.vertical, 8)
-                            if index < misspellings.count - 1 {
-                                hairline.frame(height: 1)
-                            }
                         }
                     }
+                    .padding(.top, 4)
                 }
             }
         }
@@ -801,9 +733,9 @@ struct MainView: View {
         if set.contains(id) { set.remove(id) } else { set.insert(id) }
     }
 
-    private func goalProgress(target: Int) -> CGFloat {
+    private func goalProgress(target: Int) -> Double {
         guard target > 0 else { return 0 }
-        return min(1, CGFloat(model.total) / CGFloat(target))
+        return min(1, Double(model.total) / Double(target))
     }
 
     private func goalSummary(_ status: GoalStatus) -> String {
@@ -904,8 +836,49 @@ private struct InspectorTabBar: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(EditorialTheme.divider).frame(height: 1)
+    }
+}
+
+private struct GoalProgressBlock: View {
+    let label: String
+    let value: Int
+    let target: Int
+    let summary: String
+    let progress: Double
+    var accent: Color = EditorialTheme.accent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label)
+                    .font(.system(size: 10, weight: .medium))
+                    .tracking(1.3)
+                    .foregroundStyle(EditorialTheme.quietText)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(value.formatted())
+                        .font(EditorialFont.regular(28))
+                        .monospacedDigit()
+                        .foregroundStyle(EditorialTheme.primaryText)
+                    Text("/ \(target.formatted())")
+                        .font(.system(size: 12.5))
+                        .monospacedDigit()
+                        .foregroundStyle(EditorialTheme.quietText)
+                }
+                Text(summary)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(EditorialTheme.secondaryText)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(EditorialTheme.inset)
+                    Capsule().fill(accent).frame(
+                        width: max(0, geometry.size.width * min(1, max(0, progress))))
+                }
+            }
+            .frame(height: 3)
         }
     }
 }
@@ -960,7 +933,7 @@ private struct EditorialButton: View {
     private var borderColor: Color {
         switch style {
         case .accent: return EditorialTheme.accentBorder
-        case .secondary: return EditorialTheme.divider
+        case .secondary: return EditorialTheme.subtleBorder
         }
     }
 }
@@ -999,10 +972,8 @@ private struct SidebarResizeHandle: View {
     @State private var dragOrigin: Double?
 
     var body: some View {
-        Rectangle()
-            .fill(EditorialTheme.divider)
+        Color.clear
             .frame(width: 1)
-            .ignoresSafeArea(edges: .top)
             .overlay {
                 Color.clear
                     .frame(width: 9)
@@ -1311,8 +1282,8 @@ private struct InspectorEmpty: View {
 private struct StatRows: View {
     let rows: [(String, String)]
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+        VStack(spacing: 14) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .firstTextBaseline) {
                     Text(row.0)
                         .font(.system(size: 12.5))
@@ -1323,10 +1294,6 @@ private struct StatRows: View {
                         .monospacedDigit()
                         .foregroundStyle(EditorialTheme.primaryText)
                         .multilineTextAlignment(.trailing)
-                }
-                .padding(.vertical, 10)
-                if index < rows.count - 1 {
-                    Rectangle().fill(EditorialTheme.divider).frame(height: 1)
                 }
             }
         }
@@ -1620,8 +1587,8 @@ struct NovelSettingsSheet: View {
                     .foregroundStyle(EditorialTheme.secondaryText)
                 PlainField(label: "Novel title", text: $title)
             }
-            Divider()
             Toggle("Track a writing goal", isOn: $goalEnabled)
+                .padding(.top, 4)
             if goalEnabled {
                 Form {
                     HStack {
