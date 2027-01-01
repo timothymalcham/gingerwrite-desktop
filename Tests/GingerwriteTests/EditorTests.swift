@@ -48,7 +48,9 @@ final class EditorTests: XCTestCase {
 
     func testNativeEditingUndoSelectionCompositionAndTextKit() throws {
         FontRegistration.register()
-        XCTAssertNotNil(NSFont(name: "DMMono-Regular", size: 17))
+        for fontName in FontRegistration.bundledFonts {
+            XCTAssertNotNil(NSFont(name: fontName, size: 18), "Missing bundled font \(fontName)")
+        }
         let textView = ManuscriptTextView(usingTextLayoutManager: true)
         EditorConfiguration.apply(to: textView, size: 17, spelling: true, correction: false)
         XCTAssertNotNil(textView.textLayoutManager)
@@ -99,8 +101,11 @@ final class EditorTests: XCTestCase {
         XCTAssertEqual(font.pointSize, CGFloat(EditorTypography.defaultPointSize))
         let paragraph = try XCTUnwrap(textView.defaultParagraphStyle)
         XCTAssertEqual(paragraph.alignment, .left)
+        XCTAssertEqual(paragraph.lineHeightMultiple, 0, accuracy: 0.001)
         XCTAssertEqual(
-            paragraph.lineHeightMultiple, EditorTypography.lineHeightMultiple, accuracy: 0.001)
+            paragraph.lineSpacing,
+            EditorTypography.lineSpacing(size: EditorTypography.defaultPointSize),
+            accuracy: 0.001)
         XCTAssertEqual(
             paragraph.firstLineHeadIndent,
             EditorTypography.defaultPointSize * EditorTypography.firstLineIndentInEms,
@@ -109,11 +114,28 @@ final class EditorTests: XCTestCase {
         XCTAssertEqual(paragraph.paragraphSpacingBefore, 0)
         XCTAssertEqual((textView.typingAttributes[.kern] as? NSNumber)?.doubleValue, 0)
 
+        textView.string = "Sample line"
+        let manager = try XCTUnwrap(textView.textLayoutManager)
+        manager.ensureLayout(for: manager.documentRange)
+        var caretHeight: CGFloat?
+        if let end = manager.location(manager.documentRange.location, offsetBy: textView.string.count) {
+            manager.enumerateTextSegments(in: NSTextRange(location: end), type: .selection, options: []) {
+                _, frame, _, _ in
+                caretHeight = frame.height
+                return false
+            }
+        }
+        XCTAssertEqual(
+            try XCTUnwrap(caretHeight),
+            NSLayoutManager().defaultLineHeight(for: font),
+            accuracy: 1.0)
+
         let inset = EditorTypography.horizontalInset(focusMode: false)
         let contentWidth =
             EditorTypography.maximumEditorWidth(
                 size: EditorTypography.defaultPointSize, focusMode: false) - (inset * 2)
-        let characterCount = contentWidth / font.maximumAdvancement.width
+        let characterCount =
+            contentWidth / EditorTypography.averageCharacterWidth(size: EditorTypography.defaultPointSize)
         XCTAssertEqual(
             characterCount, CGFloat(EditorTypography.maximumCharactersPerLine), accuracy: 0.001)
         XCTAssertEqual(characterCount, 80, accuracy: 0.001)
@@ -136,7 +158,7 @@ final class EditorTests: XCTestCase {
             textView.textStorage?.attribute(
                 .paragraphStyle, at: (original as NSString).length + 1,
                 effectiveRange: nil) as? NSParagraphStyle)
-        XCTAssertEqual(paragraph.firstLineHeadIndent, 25.5)
+        XCTAssertEqual(paragraph.firstLineHeadIndent, 17 * EditorTypography.firstLineIndentInEms)
         XCTAssertEqual(paragraph.paragraphSpacing, 0)
         textView.undoManager?.undo()
         XCTAssertEqual(textView.string, original)
@@ -176,7 +198,8 @@ final class EditorTests: XCTestCase {
         let view = ManuscriptTextView(usingTextLayoutManager: true)
         view.frame = NSRect(x: 0, y: 0, width: 760, height: 600)
         EditorConfiguration.apply(to: view, size: 17, spelling: false, correction: false)
-        let body = "Élan carried the story forward into another sentence.\nThe next paragraph."
+        let body =
+            "Élan carried the story forward across the quiet valley until the first paragraph wrapped naturally onto a second line.\nThe next paragraph."
         view.string = body
         view.applyManuscriptTypography(size: 17)
         let storage = try XCTUnwrap(view.textStorage)
@@ -184,14 +207,17 @@ final class EditorTests: XCTestCase {
             storage.attribute(.paragraphStyle, at: offset, effectiveRange: nil) as! NSParagraphStyle
         }
         XCTAssertEqual(style(at: 0).firstLineHeadIndent, 0)
-        XCTAssertEqual(style(at: (body as NSString).range(of: "The next").location).firstLineHeadIndent, 25.5)
+        XCTAssertEqual(
+            style(at: (body as NSString).range(of: "The next").location).firstLineHeadIndent,
+            17 * EditorTypography.firstLineIndentInEms)
         XCTAssertEqual(storage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .clear)
         XCTAssertEqual((storage.attribute(.font, at: 1, effectiveRange: nil) as! NSFont).pointSize, 17)
         view.setSelectedRange(NSRange(location: 5, length: 0))
         view.undoManager?.beginUndoGrouping()
         view.insertNewline(nil)
         view.undoManager?.endUndoGrouping()
-        XCTAssertEqual(style(at: 6).firstLineHeadIndent, 25.5)
+        XCTAssertEqual(style(at: 6).firstLineHeadIndent, 17 * EditorTypography.firstLineIndentInEms)
+        XCTAssertTrue(view.textContainer?.exclusionPaths.isEmpty == true)
         view.undoManager?.undo()
         XCTAssertEqual(view.string, body)
         let selection = view.selectedRange()
@@ -202,12 +228,68 @@ final class EditorTests: XCTestCase {
         XCTAssertNotNil(view.textLayoutManager)
     }
 
+    func testShortSingleLineOpeningStaysFlushLeftWithoutDropCap() throws {
+        let view = ManuscriptTextView(usingTextLayoutManager: true)
+        view.frame = NSRect(x: 0, y: 0, width: 760, height: 600)
+        EditorConfiguration.apply(to: view, size: 18, spelling: false, correction: false)
+        view.string = "Short opening line.\nSecond paragraph."
+        view.applyManuscriptTypography(size: 18)
+        let storage = try XCTUnwrap(view.textStorage)
+        let openingStyle = try XCTUnwrap(
+            storage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)
+        XCTAssertEqual(openingStyle.firstLineHeadIndent, 0)
+        XCTAssertEqual(openingStyle.paragraphSpacing, 0)
+        XCTAssertTrue(view.textContainer?.exclusionPaths.isEmpty == true)
+        XCTAssertNotEqual(
+            storage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor, .clear)
+    }
+
+    func testSceneBreakStartsFlushLeftAndEmptyLinesKeepNaturalCaretHeight() throws {
+        let view = ManuscriptTextView(usingTextLayoutManager: true)
+        view.frame = NSRect(x: 0, y: 0, width: 760, height: 600)
+        EditorConfiguration.apply(to: view, size: 18, spelling: false, correction: false)
+        let body = "First paragraph.\nSecond indented.\n\nNew scene flush left."
+        view.string = body
+        view.applyManuscriptTypography(size: 18)
+        let storage = try XCTUnwrap(view.textStorage)
+        let ns = body as NSString
+        func style(at offset: Int) -> NSParagraphStyle {
+            storage.attribute(.paragraphStyle, at: offset, effectiveRange: nil) as! NSParagraphStyle
+        }
+        XCTAssertEqual(style(at: 0).firstLineHeadIndent, 0)
+        XCTAssertEqual(
+            style(at: ns.range(of: "Second").location).firstLineHeadIndent,
+            18 * EditorTypography.firstLineIndentInEms)
+        let blankOffset = ns.range(of: "\n\n").location + 1
+        XCTAssertEqual(style(at: blankOffset).firstLineHeadIndent, 0)
+        XCTAssertEqual(style(at: blankOffset).lineSpacing, 0)
+        XCTAssertEqual(style(at: ns.range(of: "New scene").location).firstLineHeadIndent, 0)
+
+        let manager = try XCTUnwrap(view.textLayoutManager)
+        manager.ensureLayout(for: manager.documentRange)
+        var emptyCaretHeight: CGFloat?
+        if let loc = manager.location(manager.documentRange.location, offsetBy: blankOffset) {
+            manager.enumerateTextSegments(in: NSTextRange(location: loc), type: .selection, options: []) {
+                _, frame, _, _ in
+                emptyCaretHeight = frame.height
+                return false
+            }
+        }
+        XCTAssertEqual(
+            try XCTUnwrap(emptyCaretHeight),
+            NSLayoutManager().defaultLineHeight(for: EditorTypography.font(size: 18)),
+            accuracy: 1.0)
+    }
+
     func testDropCapKeepsComposedLetterAndClearsWhenOpeningIsDeleted() throws {
         let view = ManuscriptTextView(usingTextLayoutManager: true)
+        view.frame = NSRect(x: 0, y: 0, width: 760, height: 600)
         EditorConfiguration.apply(to: view, size: 17, spelling: false, correction: false)
-        view.string = "E\u{301}lan begins."
+        view.string =
+            "E\u{301}lan begins across a long opening sentence that wraps onto a second line so the drop cap activates cleanly."
         view.applyManuscriptTypography(size: 17)
         let storage = try XCTUnwrap(view.textStorage)
+        XCTAssertFalse(view.textContainer?.exclusionPaths.isEmpty == true)
         XCTAssertEqual(
             storage.attribute(.font, at: 0, effectiveRange: nil) as? NSFont,
             storage.attribute(.font, at: 1, effectiveRange: nil) as? NSFont)
@@ -263,6 +345,31 @@ final class EditorTests: XCTestCase {
             return true
         }
         XCTAssertGreaterThan(manager.usageBoundsForTextContainer.height, 40)
+        var line0BaselineY: CGFloat?
+        var line0Height: CGFloat?
+        manager.enumerateTextLayoutFragments(from: manager.documentRange.location, options: [.ensuresLayout])
+        { fragment in
+            if let line0 = fragment.textLineFragments.first {
+                let line0Baseline = line0.typographicBounds.minY + line0.glyphOrigin.y
+                line0BaselineY =
+                    view.textContainerOrigin.y + fragment.layoutFragmentFrame.minY + line0Baseline
+                if fragment.textLineFragments.count > 1 {
+                    let line1 = fragment.textLineFragments[1]
+                    line0Height = (line1.typographicBounds.minY + line1.glyphOrigin.y) - line0Baseline
+                } else {
+                    line0Height = EditorTypography.lineHeight(size: 17)
+                }
+            }
+            return false
+        }
+        let baselineY = try XCTUnwrap(line0BaselineY)
+        let lineHeight = try XCTUnwrap(line0Height)
+        let bodyFont = EditorTypography.font(size: 17)
+        let expectedCapTop = baselineY - bodyFont.capHeight
+        let dropCapFrame = view.dropCapFrameForTesting
+        // Drop cap ink starts 2pt inside its tight frame and aligns with line 1 cap height.
+        XCTAssertEqual(dropCapFrame.minY + 2, expectedCapTop, accuracy: 2.5)
+        XCTAssertLessThan(dropCapFrame.maxY, baselineY + lineHeight + 10)
     }
 
     func testSaveFailureRetainsBufferThenRetryAndSwitch() async throws {

@@ -23,28 +23,53 @@ final class ManuscriptTextView: NSTextView {
     private let chapterUndoManager = UndoManager()
     override var undoManager: UndoManager? { chapterUndoManager }
     let actHeading = NSTextField(wrappingLabelWithString: "")
-    private(set) var manuscriptSize = 17.0
+    private(set) var manuscriptSize = EditorTypography.defaultPointSize
     private var applyingTypography = false
     private let dropCapView = DropCapView()
-    private var dropCap: NSAttributedString?
-    private var dropCapFrame = NSRect.zero
+    var dropCapFrameForTesting: NSRect { dropCapView.frame }
+    private var dropCapLine: CTLine?
+    private var dropCapFont: NSFont?
+    private var dropCapInkBounds = CGRect.zero
     private var dropCapRange = NSRange(location: NSNotFound, length: 0)
     let chapterHeading = NSTextField(wrappingLabelWithString: "")
-    private var headingSize = 17.0
+    private var headingSize = EditorTypography.defaultPointSize
     private var headingFocusMode = false
+    private var lastTypographyWidth: CGFloat = 0
 
     func configureHeading(title: String, actTitle: String? = nil, size: Double, focusMode: Bool) {
-        actHeading.stringValue = actTitle ?? ""
-        actHeading.isHidden = actTitle == nil
-        actHeading.font = .systemFont(ofSize: size * 0.85, weight: .medium)
-        actHeading.textColor = EditorialTheme.primaryTextNSColor
+        if let actTitle {
+            let actStyle = NSMutableParagraphStyle()
+            actStyle.alignment = .center
+            actHeading.attributedStringValue = NSAttributedString(
+                string: actTitle.uppercased(),
+                attributes: [
+                    .font: EditorTypography.font(size: size * 0.68),
+                    .foregroundColor: EditorialTheme.secondaryTextNSColor,
+                    .kern: 2.0,
+                    .paragraphStyle: actStyle,
+                ])
+            actHeading.font = EditorTypography.font(size: size * 0.68)
+            actHeading.isHidden = false
+        } else {
+            actHeading.stringValue = ""
+            actHeading.isHidden = true
+        }
         actHeading.alignment = .center
         if actHeading.superview == nil { addSubview(actHeading) }
         headingSize = size
         headingFocusMode = focusMode
-        chapterHeading.stringValue = title
-        chapterHeading.font = .systemFont(ofSize: size * 1.8, weight: .semibold)
-        chapterHeading.textColor = EditorialTheme.primaryTextNSColor
+        let headingFont = EditorTypography.headingFont(size: size * 1.85)
+        let titleStyle = NSMutableParagraphStyle()
+        titleStyle.alignment = .center
+        chapterHeading.attributedStringValue = NSAttributedString(
+            string: title,
+            attributes: [
+                .font: headingFont,
+                .foregroundColor: EditorialTheme.primaryTextNSColor,
+                .kern: -0.25,
+                .paragraphStyle: titleStyle,
+            ])
+        chapterHeading.font = headingFont
         chapterHeading.alignment = .center
         chapterHeading.isSelectable = false
         chapterHeading.setAccessibilityLabel("Chapter title")
@@ -57,6 +82,11 @@ final class ManuscriptTextView: NSTextView {
     override func layout() {
         layoutHeading()
         super.layout()
+        let textAreaWidth = bounds.width - textContainerInset.width * 2
+        if abs(textAreaWidth - lastTypographyWidth) > 0.5 {
+            lastTypographyWidth = textAreaWidth
+            applyManuscriptTypography(size: manuscriptSize)
+        }
         layoutDropCap()
     }
 
@@ -91,6 +121,8 @@ final class ManuscriptTextView: NSTextView {
         defer { applyingTypography = false }
         let bodyFont = EditorTypography.font(size: size)
         let bodyStyle = EditorTypography.paragraph(size: size)
+        let flushStyle = EditorTypography.flushParagraph(size: size)
+        let emptyStyle = EditorTypography.emptyLineParagraph(size: size)
         let text = string as NSString
         let whole = NSRange(location: 0, length: text.length)
         storage.beginEditing()
@@ -101,25 +133,61 @@ final class ManuscriptTextView: NSTextView {
             ], range: whole)
         storage.removeAttribute(.baselineOffset, range: whole)
         textContainer?.exclusionPaths = []
-        dropCap = nil
+        dropCapLine = nil
+        dropCapFont = nil
+        dropCapInkBounds = .zero
         dropCapRange = NSRange(location: NSNotFound, length: 0)
         if text.length > 0 {
-            let opening = bodyStyle.mutableCopy() as! NSMutableParagraphStyle
-            opening.firstLineHeadIndent = 0
+            // Traditional book typography: chapter opening and post-scene-break paragraphs are flush left;
+            // blank scene-break lines use zero lineSpacing with equivalent spacing-before so the caret
+            // stays at the font's natural height.
+            var cursor = 0
+            var previousWasBlank = true
+            while cursor < text.length {
+                let paragraphRange = text.paragraphRange(for: NSRange(location: cursor, length: 0))
+                if Self.isBlankParagraph(in: text, range: paragraphRange) {
+                    storage.addAttribute(.paragraphStyle, value: emptyStyle, range: paragraphRange)
+                    previousWasBlank = true
+                } else if previousWasBlank {
+                    storage.addAttribute(.paragraphStyle, value: flushStyle, range: paragraphRange)
+                    previousWasBlank = false
+                }
+                cursor = NSMaxRange(paragraphRange)
+            }
             let firstParagraph = text.paragraphRange(for: NSRange(location: 0, length: 0))
-            storage.addAttribute(.paragraphStyle, value: opening, range: firstParagraph)
+            let openingText = text.substring(with: firstParagraph).trimmingCharacters(in: .newlines)
+            let linePadding = textContainer?.lineFragmentPadding ?? 5
+            let availableWidth = bounds.width - textContainerInset.width * 2 - linePadding * 2
+            let singleLineHeight = NSLayoutManager().defaultLineHeight(for: bodyFont)
+            let wrappedHeight: CGFloat =
+                availableWidth > 1
+                ? (openingText as NSString).boundingRect(
+                    with: NSSize(width: availableWidth, height: .greatestFiniteMagnitude),
+                    options: [.usesLineFragmentOrigin],
+                    attributes: [.font: bodyFont]
+                ).height
+                : 0
+            let spansMultipleLines = wrappedHeight > singleLineHeight * 1.3
             let letter = text.rangeOfCharacter(from: .letters, options: [], range: firstParagraph)
-            if letter.location != NSNotFound {
+            if spansMultipleLines, letter.location != NSNotFound {
                 let letterRange = text.rangeOfComposedCharacterSequence(at: letter.location)
                 // Keep opening quotation marks before the letter in the enlarged decoration.
                 let initial = NSRange(location: 0, length: NSMaxRange(letterRange))
                 let character = text.substring(with: initial)
-                let lineHeight =
-                    ceil(bodyFont.ascender - bodyFont.descender + bodyFont.leading)
-                    * EditorTypography.lineHeightMultiple
+                let lineHeight = EditorTypography.lineHeight(size: size)
                 let capFont = EditorTypography.font(
                     size: size * (lineHeight + bodyFont.capHeight) / bodyFont.capHeight)
-                let capWidth = (character as NSString).size(withAttributes: [.font: capFont]).width
+                let capAttr = NSAttributedString(
+                    string: character,
+                    attributes: [
+                        .font: capFont,
+                        NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
+                    ])
+                let ctLine = CTLineCreateWithAttributedString(capAttr)
+                let inkBounds = CTLineGetImageBounds(ctLine, nil)
+                let capWidth = max(
+                    ceil(inkBounds.width),
+                    (character as NSString).size(withAttributes: [.font: capFont]).width * 0.65)
                 // Keep the original composed letter in the editable buffer, but draw its enlarged
                 // representation separately so its font metrics cannot stretch the body lines.
                 storage.addAttribute(.foregroundColor, value: NSColor.clear, range: initial)
@@ -132,24 +200,15 @@ final class ManuscriptTextView: NSTextView {
                     storage.addAttribute(.kern, value: -width, range: range)
                     offset = NSMaxRange(range)
                 }
-                dropCap = NSAttributedString(
-                    string: character,
-                    attributes: [
-                        .font: capFont, .foregroundColor: EditorialTheme.primaryTextNSColor,
-                    ])
-                let openingText = text.substring(with: firstParagraph).trimmingCharacters(in: .newlines)
-                let normalWidth = (openingText as NSString).size(withAttributes: [.font: bodyFont]).width
-                let availableWidth = max(1, bounds.width - textContainerInset.width * 2 - 10)
-                if normalWidth + capWidth + 4 <= availableWidth {
-                    opening.paragraphSpacing = lineHeight
-                    storage.addAttribute(.paragraphStyle, value: opening, range: firstParagraph)
-                }
+                dropCapLine = ctLine
+                dropCapFont = capFont
+                dropCapInkBounds = inkBounds
                 dropCapRange = initial
-                dropCapFrame = NSRect(x: 0, y: 0, width: capWidth, height: lineHeight * 2)
+                // TextKit 2 adds lineFragmentPadding after the exclusion rect; +1pt yields a 6pt visual gap.
                 textContainer?.exclusionPaths = [
                     NSBezierPath(
                         rect: NSRect(
-                            x: 0, y: 0, width: capWidth + 4, height: lineHeight * 1.5))
+                            x: 0, y: 0, width: linePadding + capWidth + 1, height: lineHeight * 1.5))
                 ]
             }
         }
@@ -158,33 +217,71 @@ final class ManuscriptTextView: NSTextView {
         needsDisplay = true
     }
 
+    private static func isBlankParagraph(in text: NSString, range: NSRange) -> Bool {
+        var index = range.location
+        let end = NSMaxRange(range)
+        while index < end {
+            let unit = text.character(at: index)
+            if unit != 0x0A && unit != 0x0D && unit != 0x20 && unit != 0x09 {
+                return false
+            }
+            index += 1
+        }
+        return true
+    }
+
     private func layoutDropCap() {
-        guard !hasMarkedText(), let dropCap,
-            let capFont = dropCap.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
-        else {
+        guard !hasMarkedText(), let ctLine = dropCapLine, let capFont = dropCapFont else {
             dropCapView.isHidden = true
             return
         }
         dropCapView.isHidden = false
-        dropCapView.attributedText = dropCap
+        dropCapView.ctLine = ctLine
+        dropCapView.inkBounds = dropCapInkBounds
         dropCapView.selected = NSIntersectionRange(selectedRange(), dropCapRange).length > 0
+
         let bodyFont = EditorTypography.font(size: manuscriptSize)
-        let extraLeading =
-            ceil(bodyFont.ascender - bodyFont.descender + bodyFont.leading)
-            * (EditorTypography.lineHeightMultiple - 1)
-        let top = textContainerOrigin.y + bodyFont.ascender - bodyFont.capHeight + extraLeading
+        var actualLineHeight = EditorTypography.lineHeight(size: manuscriptSize)
+        var firstBaselineY = textContainerOrigin.y + bodyFont.ascender
+        if let manager = textLayoutManager {
+            manager.enumerateTextLayoutFragments(
+                from: manager.documentRange.location, options: [.ensuresLayout]
+            ) { fragment in
+                if let line0 = fragment.textLineFragments.first {
+                    let line0Baseline = line0.typographicBounds.minY + line0.glyphOrigin.y
+                    firstBaselineY =
+                        self.textContainerOrigin.y + fragment.layoutFragmentFrame.minY + line0Baseline
+                    if fragment.textLineFragments.count > 1 {
+                        let line1 = fragment.textLineFragments[1]
+                        let line1Baseline = line1.typographicBounds.minY + line1.glyphOrigin.y
+                        actualLineHeight = line1Baseline - line0Baseline
+                    }
+                }
+                return false
+            }
+        }
+
+        let padding: CGFloat = 2
+        let topAboveBaseline = max(dropCapInkBounds.maxY, capFont.capHeight)
+        let bottomBelowBaseline = max(0, -dropCapInkBounds.minY)
+        let width = ceil(max(dropCapInkBounds.width, 1)) + padding * 2
+        let height = ceil(topAboveBaseline + bottomBelowBaseline) + padding * 2
+        let secondBaselineY = firstBaselineY + actualLineHeight
+        let baselineFromTop = height - padding - bottomBelowBaseline
+
+        dropCapView.padding = padding
         dropCapView.frame = NSRect(
-            x: textContainerOrigin.x + (textContainer?.lineFragmentPadding ?? 5),
-            y: top - capFont.ascender + capFont.capHeight,
-            width: dropCap.size().width, height: dropCap.size().height)
+            x: textContainerOrigin.x + (textContainer?.lineFragmentPadding ?? 5) - padding,
+            y: secondBaselineY - baselineFromTop,
+            width: width,
+            height: height)
         if dropCapView.superview == nil { addSubview(dropCapView) }
         dropCapView.needsDisplay = true
     }
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        let frame = dropCapFrame.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
-        if dropCap != nil, frame.contains(point) {
+        if dropCapLine != nil, !dropCapView.isHidden, dropCapView.frame.contains(point) {
             window?.makeFirstResponder(self)
             setSelectedRange(dropCapRange)
             return
@@ -194,11 +291,20 @@ final class ManuscriptTextView: NSTextView {
 
     func updateBodyTypingAttributes() {
         guard !hasMarkedText() else { return }
-        let paragraph = EditorTypography.paragraph(size: manuscriptSize)
         let text = string as NSString
         let location = min(selectedRange().location, text.length)
-        if text.paragraphRange(for: NSRange(location: location, length: 0)).location == 0 {
-            paragraph.firstLineHeadIndent = 0
+        let currentRange = text.paragraphRange(for: NSRange(location: location, length: 0))
+        let paragraph: NSMutableParagraphStyle
+        if currentRange.location == 0 {
+            paragraph = EditorTypography.flushParagraph(size: manuscriptSize)
+        } else {
+            let previousRange = text.paragraphRange(
+                for: NSRange(location: currentRange.location - 1, length: 0))
+            if Self.isBlankParagraph(in: text, range: previousRange) {
+                paragraph = EditorTypography.flushParagraph(size: manuscriptSize)
+            } else {
+                paragraph = EditorTypography.paragraph(size: manuscriptSize)
+            }
         }
         typingAttributes = [
             .font: EditorTypography.font(size: manuscriptSize),
@@ -217,10 +323,12 @@ final class ManuscriptTextView: NSTextView {
     var escapePressed: (() -> Void)?
 
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
-        if dropCap != nil, let storage = textStorage, NSMaxRange(dropCapRange) <= storage.length {
+        if dropCapLine != nil, let storage = textStorage, NSMaxRange(dropCapRange) <= storage.length {
             storage.addAttributes(
                 [.foregroundColor: EditorialTheme.primaryTextNSColor, .kern: 0.0], range: dropCapRange)
-            dropCap = nil
+            dropCapLine = nil
+            dropCapFont = nil
+            dropCapInkBounds = .zero
             textContainer?.exclusionPaths = []
             needsDisplay = true
         }
@@ -247,16 +355,25 @@ final class ManuscriptTextView: NSTextView {
 }
 
 private final class DropCapView: NSView {
-    var attributedText = NSAttributedString()
+    var ctLine: CTLine?
+    var inkBounds = CGRect.zero
+    var padding: CGFloat = 2
     var selected = false
-    override var isFlipped: Bool { true }
+    override var isFlipped: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext, let ctLine else { return }
         if selected {
             EditorialTheme.textSelectionNSColor.setFill()
             bounds.fill()
         }
-        attributedText.draw(at: .zero)
+        let bottomBelowBaseline = max(0, -inkBounds.minY)
+        context.saveGState()
+        context.setFillColor(EditorialTheme.primaryTextNSColor.cgColor)
+        context.textMatrix = .identity
+        context.textPosition = CGPoint(x: padding - inkBounds.minX, y: padding + bottomBelowBaseline)
+        CTLineDraw(ctLine, context)
+        context.restoreGState()
     }
 }
 
@@ -271,33 +388,72 @@ final class ManuscriptScrollView: NSScrollView {
 
 @MainActor
 enum EditorTypography {
-    static let defaultPointSize = 17.0
-    static let lineHeightMultiple = 1.55
-    static let firstLineIndentInEms = 1.5
+    static let defaultPointSize = 18.0
+    static let lineHeightMultiple = 1.5
+    static let firstLineIndentInEms = 1.25
     static let maximumCharactersPerLine = 80
 
     static func font(size: Double) -> NSFont {
-        NSFont(name: "DMMono-Regular", size: size)
-            ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+        NSFont(name: "Spectral-Regular", size: size)
+            ?? NSFont(name: "Georgia", size: size)
+            ?? .systemFont(ofSize: size, weight: .regular)
+    }
+
+    static func headingFont(size: Double) -> NSFont {
+        NSFont(name: "Spectral-Medium", size: size)
+            ?? NSFont(name: "Spectral-Regular", size: size)
+            ?? NSFont(name: "Georgia", size: size)
+            ?? .systemFont(ofSize: size, weight: .medium)
+    }
+
+    static func averageCharacterWidth(size: Double) -> CGFloat {
+        let sample = "abcdefghijklmnopqrstuvwxyz" as NSString
+        return sample.size(withAttributes: [.font: font(size: size)]).width / CGFloat(sample.length)
+    }
+
+    private static let lineHeightMeasurer = NSLayoutManager()
+
+    static func lineSpacing(size: Double) -> CGFloat {
+        lineHeightMeasurer.defaultLineHeight(for: font(size: size)) * (lineHeightMultiple - 1)
+    }
+
+    static func lineHeight(size: Double) -> CGFloat {
+        lineHeightMeasurer.defaultLineHeight(for: font(size: size)) * lineHeightMultiple
     }
 
     static func paragraph(size: Double) -> NSMutableParagraphStyle {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .left
-        paragraph.lineHeightMultiple = lineHeightMultiple
+        paragraph.lineSpacing = lineSpacing(size: size)
         paragraph.firstLineHeadIndent = size * firstLineIndentInEms
         return paragraph
     }
 
-    static func horizontalInset(focusMode: Bool) -> CGFloat { focusMode ? 48 : 32 }
+    static func flushParagraph(size: Double) -> NSMutableParagraphStyle {
+        let paragraph = paragraph(size: size)
+        paragraph.firstLineHeadIndent = 0
+        return paragraph
+    }
+
+    static func emptyLineParagraph(size: Double) -> NSMutableParagraphStyle {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .left
+        paragraph.lineSpacing = 0
+        paragraph.paragraphSpacingBefore = lineSpacing(size: size)
+        paragraph.firstLineHeadIndent = 0
+        return paragraph
+    }
+
+    static func horizontalInset(focusMode: Bool) -> CGFloat { focusMode ? 56 : 40 }
 
     static func topInset(focusMode: Bool) -> CGFloat { focusMode ? 80 : 64 }
 
+    static func maximumContentWidth(size: Double) -> CGFloat {
+        averageCharacterWidth(size: size) * CGFloat(maximumCharactersPerLine)
+    }
+
     static func maximumEditorWidth(size: Double, focusMode: Bool) -> CGFloat {
-        let contentWidth =
-            font(size: size).maximumAdvancement.width
-            * CGFloat(maximumCharactersPerLine)
-        return contentWidth + (horizontalInset(focusMode: focusMode) * 2)
+        maximumContentWidth(size: size) + (horizontalInset(focusMode: focusMode) * 2)
     }
 }
 
@@ -328,10 +484,7 @@ enum EditorConfiguration {
             .backgroundColor: EditorialTheme.textSelectionNSColor,
             .foregroundColor: EditorialTheme.primaryTextNSColor,
         ]
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .left
-        paragraph.lineHeightMultiple = EditorTypography.lineHeightMultiple
-        paragraph.firstLineHeadIndent = size * EditorTypography.firstLineIndentInEms
+        let paragraph = EditorTypography.paragraph(size: size)
         paragraph.paragraphSpacing = 0
         paragraph.paragraphSpacingBefore = 0
         textView.defaultParagraphStyle = paragraph
