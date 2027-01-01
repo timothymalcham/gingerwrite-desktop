@@ -22,6 +22,30 @@ final class ManuscriptTextView: NSTextView {
 
     private let chapterUndoManager = UndoManager()
     override var undoManager: UndoManager? { chapterUndoManager }
+
+    @objc func undo(_ sender: Any?) {
+        chapterUndoManager.undo()
+    }
+
+    @objc func redo(_ sender: Any?) {
+        chapterUndoManager.redo()
+    }
+
+    override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(undo(_:)) {
+            if let menuItem = item as? NSMenuItem {
+                menuItem.title = chapterUndoManager.undoMenuItemTitle
+            }
+            return chapterUndoManager.canUndo
+        }
+        if item.action == #selector(redo(_:)) {
+            if let menuItem = item as? NSMenuItem {
+                menuItem.title = chapterUndoManager.redoMenuItemTitle
+            }
+            return chapterUndoManager.canRedo
+        }
+        return super.validateUserInterfaceItem(item)
+    }
     let actHeading = NSTextField(wrappingLabelWithString: "")
     private(set) var manuscriptSize = EditorTypography.defaultPointSize
     private var applyingTypography = false
@@ -572,6 +596,10 @@ struct NativeEditor: NSViewRepresentable {
         var parent: NativeEditor
 
         init(_ parent: NativeEditor) { self.parent = parent }
+
+        func undoManager(for view: NSTextView) -> UndoManager? {
+            (view as? ManuscriptTextView)?.undoManager
+        }
 
         func textViewDidChangeSelection(_ notification: Notification) {
             (notification.object as? ManuscriptTextView)?.updateBodyTypingAttributes()

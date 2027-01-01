@@ -90,6 +90,48 @@ final class EditorTests: XCTestCase {
         XCTAssertNotNil(textView.textLayoutManager, "Do not fall back to TextKit 1")
     }
 
+    func testWindowUndoAndRedoRouteToActiveManuscriptChapter() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let model = AppModel(url: folder.appendingPathComponent("Library.sqlite"))
+        let coordinator = WindowCloseGuard.Coordinator(model: model)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        coordinator.attach(window)
+
+        let textView = ManuscriptTextView(usingTextLayoutManager: true)
+        textView.frame = NSRect(x: 0, y: 0, width: 600, height: 400)
+        EditorConfiguration.apply(to: textView, size: 18, spelling: false, correction: false)
+        window.contentView?.addSubview(textView)
+        window.makeFirstResponder(textView)
+
+        XCTAssertTrue(window.undoManager === textView.undoManager)
+        let undoItem = NSMenuItem(
+            title: "Undo", action: #selector(ManuscriptTextView.undo(_:)), keyEquivalent: "z")
+        let redoItem = NSMenuItem(
+            title: "Redo", action: #selector(ManuscriptTextView.redo(_:)), keyEquivalent: "Z")
+        XCTAssertFalse(textView.validateUserInterfaceItem(undoItem))
+        XCTAssertFalse(textView.validateUserInterfaceItem(redoItem))
+
+        textView.undoManager?.beginUndoGrouping()
+        textView.insertText("First draft line.", replacementRange: NSRange(location: 0, length: 0))
+        textView.undoManager?.endUndoGrouping()
+        XCTAssertEqual(textView.string, "First draft line.")
+        XCTAssertTrue(textView.validateUserInterfaceItem(undoItem))
+        XCTAssertTrue(window.undoManager?.canUndo == true)
+
+        textView.undo(nil)
+        XCTAssertEqual(textView.string, "")
+        XCTAssertFalse(textView.validateUserInterfaceItem(undoItem))
+        XCTAssertTrue(textView.validateUserInterfaceItem(redoItem))
+
+        textView.redo(nil)
+        XCTAssertEqual(textView.string, "First draft line.")
+        XCTAssertTrue(textView.validateUserInterfaceItem(undoItem))
+        XCTAssertFalse(textView.validateUserInterfaceItem(redoItem))
+    }
+
     func testEditorTypographyUsesReadableDefaults() throws {
         FontRegistration.register()
         let textView = ManuscriptTextView(usingTextLayoutManager: true)

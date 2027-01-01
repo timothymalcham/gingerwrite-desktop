@@ -54,6 +54,13 @@ struct WindowCloseGuard: NSViewRepresentable {
             }
         }
 
+        func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
+            if let editor = window.firstResponder as? ManuscriptTextView {
+                return editor.undoManager
+            }
+            return original?.windowWillReturnUndoManager?(window)
+        }
+
         override func responds(to selector: Selector!) -> Bool {
             super.responds(to: selector) || (original?.responds(to: selector) ?? false)
         }
