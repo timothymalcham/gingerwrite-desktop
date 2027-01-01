@@ -1,0 +1,18 @@
+Sources/Gingerwrite/App/MainView.swift
+  h_2a463cc1412395 627-673,817-831,835
+Sources/Gingerwrite/Goals/GoalCalculator.swift
+  h_2a463cc1412395 15-28,63-75
+Tests/GingerwriteTests/DomainTests.swift
+  h_2a463cc1412395 65-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aeabdddc68d0d7e34ff3af3c8d9189f6ab733b64",
+  "prompts": {},
+  "humans": {
+    "h_2a463cc1412395": {
+      "author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
