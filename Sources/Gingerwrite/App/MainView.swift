@@ -483,11 +483,7 @@ struct MainView: View {
                     selectionChanged: { model.rememberSelection($0, sessionID: sessionID) }
                 )
                 .id(editor.sessionID)
-                .frame(
-                    maxWidth: EditorTypography.maximumEditorWidth(
-                        size: writingSize, focusMode: model.focusMode)
-                )
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(EditorialTheme.canvas)
             } else {
                 VStack(spacing: 12) {

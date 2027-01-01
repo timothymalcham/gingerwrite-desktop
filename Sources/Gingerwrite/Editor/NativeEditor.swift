@@ -92,8 +92,10 @@ final class ManuscriptTextView: NSTextView {
 
     private func layoutHeading() {
         guard chapterHeading.superview != nil else { return }
-        let inset = EditorTypography.horizontalInset(focusMode: headingFocusMode)
-        let width = max(1, bounds.width - inset * 2)
+        let minimumInset = EditorTypography.horizontalInset(focusMode: headingFocusMode)
+        let maximumWidth = EditorTypography.maximumContentWidth(size: headingSize)
+        let width = min(max(1, bounds.width - minimumInset * 2), maximumWidth)
+        let inset = max(minimumInset, floor((bounds.width - width) / 2))
         let height =
             chapterHeading.cell?.cellSize(
                 forBounds: NSRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude)
@@ -522,8 +524,8 @@ struct NativeEditor: NSViewRepresentable {
         let scrollView = ManuscriptScrollView()
         scrollView.backgroundColor = EditorialTheme.canvasNSColor
         scrollView.drawsBackground = true
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
+        scrollView.hasVerticalScroller = false
+        scrollView.hasHorizontalScroller = false
         let textView = ManuscriptTextView(usingTextLayoutManager: true)
         textView.frame = NSRect(x: 0, y: 0, width: 760, height: 600)
         textView.minSize = NSSize(width: 0, height: 0)
