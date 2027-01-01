@@ -1,0 +1,26 @@
+Sources/Gingerwrite/App/AppModel.swift
+  h_2a463cc1412395 51-53,55,58
+Sources/Gingerwrite/App/MainView.swift
+  h_2a463cc1412395 750-754
+Sources/Gingerwrite/Manuscripts/Models.swift
+  h_2a463cc1412395 45
+Sources/Gingerwrite/Persistence/LibraryStore.swift
+  h_2a463cc1412395 30-31,34,38-52,54-135,156,175-182,198,201,205-211,353-354,364-366,376,379,383-400,407-408,470-482,492-504,559-561,563-564,567-568,589-593,605,647
+Sources/Gingerwrite/Persistence/Records.swift
+  h_2a463cc1412395 87-92,101-108
+Tests/GingerwriteTests/PersistenceTests.swift
+  h_2a463cc1412395 170-262
+docs/data-model.md
+  h_2a463cc1412395 7-13,21-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ff2f6c9cacea35217609b173b3ded70e22ec6237",
+  "prompts": {},
+  "humans": {
+    "h_2a463cc1412395": {
+      "author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
