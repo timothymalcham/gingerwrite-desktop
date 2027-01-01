@@ -1,9 +1,10 @@
 # Third-party notices
 
-DM Mono Regular © 2020 The DM Mono Project Authors, licensed under the SIL Open Font License 1.1.
+Spectral (Regular, Italic, Medium, SemiBold) © 2017 The Spectral Project Authors, licensed under the
+SIL Open Font License 1.1.
 
-- Upstream: https://github.com/googlefonts/dm-mono
-- Bundled font: `Sources/Gingerwrite/Resources/Fonts/DMMono-Regular.ttf`
+- Upstream: https://github.com/productiontype/Spectral
+- Bundled fonts: `Sources/Gingerwrite/Resources/Fonts/Spectral-*.ttf`
 - Full license: [OFL.txt](Sources/Gingerwrite/Resources/Fonts/OFL.txt), also copied into the
   application bundle.
 

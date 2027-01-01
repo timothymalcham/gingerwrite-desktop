@@ -60,16 +60,23 @@ struct GingerwriteApp: App {
 }
 
 enum FontRegistration {
+    static let bundledFonts = [
+        "Spectral-Regular",
+        "Spectral-Italic",
+        "Spectral-Medium",
+        "Spectral-SemiBold",
+    ]
+
     static func register() {
         #if SWIFT_PACKAGE
             let resourceBundle = Bundle.module
         #else
             let resourceBundle = Bundle.main
         #endif
-        if let url = resourceBundle.url(
-            forResource: "DMMono-Regular", withExtension: "ttf", subdirectory: "Fonts")
-        {
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        for name in bundledFonts {
+            if let url = resourceBundle.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts") {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            }
         }
     }
 }
