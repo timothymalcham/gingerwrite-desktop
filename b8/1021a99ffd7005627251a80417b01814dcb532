@@ -1,0 +1,18 @@
+Sources/Gingerwrite/App/WindowCloseGuard.swift
+  h_2a463cc1412395 57-63
+Sources/Gingerwrite/Editor/NativeEditor.swift
+  h_2a463cc1412395 25-48,600-603
+Tests/GingerwriteTests/EditorTests.swift
+  h_2a463cc1412395 93-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b81021a99ffd7005627251a80417b01814dcb532",
+  "prompts": {},
+  "humans": {
+    "h_2a463cc1412395": {
+      "author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
