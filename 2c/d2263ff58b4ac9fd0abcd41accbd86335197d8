@@ -1,0 +1,31 @@
+Sources/Gingerwrite/App/AppModel.swift
+  s_f8a4230b3dfc86::t_e5bd8e09aa4794 52-55
+Sources/Gingerwrite/App/MainView.swift
+  s_f8a4230b3dfc86::t_95c2596074e212 750-753,772
+Sources/Gingerwrite/Goals/GoalCalculator.swift
+  s_f8a4230b3dfc86::t_7a355932885405 70-71,75
+Sources/Gingerwrite/Persistence/LibraryStore.swift
+  s_f8a4230b3dfc86::t_15c9854a771f54 110,283,286
+Tests/GingerwriteTests/DomainTests.swift
+  s_f8a4230b3dfc86::t_4007c4711318ff 96,100,102
+Tests/GingerwriteTests/PersistenceTests.swift
+  s_f8a4230b3dfc86::t_8786e07d741b29 152-171
+docs/writing-goals.md
+  s_f8a4230b3dfc86::t_2c0baf639d7796 41-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2cd2263ff58b4ac9fd0abcd41accbd86335197d8",
+  "prompts": {},
+  "sessions": {
+    "s_f8a4230b3dfc86": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcc8c823-13d7-46b9-ad5a-8008d63e45da",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
