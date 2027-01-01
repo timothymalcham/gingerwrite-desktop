@@ -747,10 +747,11 @@ struct MainView: View {
     }
 
     private var todayNetWordChange: Int {
-        max(
-            0,
-            model.library.progress[model.novelID ?? "", default: 0]
-                + (editor.liveCount - (editor.chapter?.wordCount ?? 0)))
+        let savedNovelToday = model.library.progress[model.novelID ?? "", default: 0]
+        guard let chapter = editor.chapter else { return savedNovelToday }
+        let savedChapterToday = model.library.chapterProgress[chapter.id, default: 0]
+        let liveChapterToday = max(0, savedChapterToday + (editor.liveCount - chapter.wordCount))
+        return max(0, savedNovelToday - savedChapterToday + liveChapterToday)
     }
 
     private func dailyProgressMessage(_ daily: DailyGoalProgress) -> String {

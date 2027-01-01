@@ -167,6 +167,99 @@ final class PersistenceTests: XCTestCase {
             chapterID: freshChapterID, body: "one two three four five", expectedRevision: 0)
         let afterWriting = try await store.load()
         XCTAssertEqual(afterWriting.progress[novelID], 5)
+        XCTAssertEqual(afterWriting.chapterProgress[freshChapterID], 5)
+    }
+
+    func testDeletingOlderChapterPreservesWordsWrittenTodayInOtherChapters() async throws {
+        let imported = ImportedDocument(
+            sourceName: "OldDraft.md", chapterTitle: "Old Draft",
+            body: String(repeating: "word ", count: 1000),
+            format: .markdown)
+        let novelID = try await store.createNovel(title: "Novel", document: imported, timeZone: "UTC")
+        let initial = try await store.load()
+        let act = try XCTUnwrap(initial.acts.first)
+        let importedChapter = try XCTUnwrap(initial.chapters.first)
+        let newChapterID = try await store.addChapter(actID: act.id)
+
+        _ = try await store.save(
+            chapterID: newChapterID, body: "For the first time in one thousand years", expectedRevision: 0)
+        try await store.delete(.chapters, id: importedChapter.id)
+
+        let reopened = try await LibraryStore(url: store.url).load()
+        XCTAssertEqual(reopened.progress[novelID], 8)
+        XCTAssertEqual(reopened.chapterProgress[newChapterID], 8)
+    }
+
+    func testMigratingV1LibraryRecoversTodaysWordsAndRestoresV1Backups() async throws {
+        let v1URL = temporaryDirectory.appendingPathComponent("legacy-v1.sqlite")
+        let v1BackupCopy = temporaryDirectory.appendingPathComponent("legacy-v1-backup.sqlite")
+        let instant = ISO8601DateFormatter().date(from: "2027-01-01T18:00:00Z")!
+        let timestamp = instant.timeIntervalSince1970
+        let novelID = "novel-1"
+        let actID = "act-1"
+        let chapterID = "chapter-1"
+        let zeroedNovelID = "novel-2"
+        let zeroedActID = "act-2"
+        let zeroedChapterID = "chapter-2"
+        let body = "one two three four five six"
+
+        do {
+            let connection = try Database(url: v1URL)
+            try connection.transaction {
+                for statement in LibraryStore.v1Schema { try connection.execute(statement) }
+                try connection.execute(
+                    "INSERT INTO novels VALUES (?,?, 'en', 'UTC', ?, ?)",
+                    [.text(novelID), .text("Negative Legacy"), .real(timestamp), .real(timestamp)])
+                try connection.execute(
+                    "INSERT INTO acts VALUES (?, ?, 'Act 1', 0, ?, ?)",
+                    [.text(actID), .text(novelID), .real(timestamp), .real(timestamp)])
+                try connection.execute(
+                    "INSERT INTO chapters VALUES (?, ?, 'Chapter 1', 0, ?, 1, 6, ?, ?, ?)",
+                    [
+                        .text(chapterID), .text(actID), .text(body), .integer(WordCounter.version),
+                        .real(timestamp), .real(timestamp),
+                    ])
+                try connection.execute(
+                    "INSERT INTO progress VALUES (?, '2027-01-01', 'UTC', -16805)", [.text(novelID)])
+
+                try connection.execute(
+                    "INSERT INTO novels VALUES (?,?, 'en', 'UTC', ?, ?)",
+                    [.text(zeroedNovelID), .text("Zeroed Legacy"), .real(timestamp), .real(timestamp)])
+                try connection.execute(
+                    "INSERT INTO acts VALUES (?, ?, 'Act 1', 0, ?, ?)",
+                    [.text(zeroedActID), .text(zeroedNovelID), .real(timestamp), .real(timestamp)])
+                try connection.execute(
+                    "INSERT INTO chapters VALUES (?, ?, 'Chapter 1', 0, ?, 2, 6, ?, ?, ?)",
+                    [
+                        .text(zeroedChapterID), .text(zeroedActID), .text(body),
+                        .integer(WordCounter.version), .real(timestamp), .real(timestamp),
+                    ])
+                try connection.execute(
+                    "INSERT INTO progress VALUES (?, '2027-01-01', 'UTC', 0)", [.text(zeroedNovelID)])
+                try connection.execute("PRAGMA user_version = 1")
+            }
+            try connection.backup(to: v1BackupCopy)
+        }
+
+        let migratedStore = LibraryStore(url: v1URL)
+        let migrated = try await migratedStore.load(now: instant)
+        XCTAssertEqual(migrated.progress[novelID], 6)
+        XCTAssertEqual(migrated.chapterProgress[chapterID], 6)
+        XCTAssertEqual(migrated.progress[zeroedNovelID], 6)
+        XCTAssertEqual(migrated.chapterProgress[zeroedChapterID], 6)
+        let version = try await migratedStore.perform { try $0.scalar("PRAGMA user_version") }
+        XCTAssertEqual(version, LibraryStore.schemaVersion)
+        let files = try FileManager.default.contentsOfDirectory(
+            at: temporaryDirectory, includingPropertiesForKeys: nil)
+        XCTAssertTrue(files.contains { $0.lastPathComponent.hasPrefix("before-migration-") })
+
+        // Restoring an older valid v1 backup into a v2 store migrates it cleanly to v2.
+        try await store.restore(from: v1BackupCopy)
+        let restored = try await store.load(now: instant)
+        XCTAssertEqual(restored.progress[novelID], 6)
+        XCTAssertEqual(restored.chapterProgress[chapterID], 6)
+        XCTAssertEqual(restored.progress[zeroedNovelID], 6)
+        XCTAssertEqual(restored.chapterProgress[zeroedChapterID], 6)
     }
 
     func testBackupRestoreAndCorruptionRejection() async throws {

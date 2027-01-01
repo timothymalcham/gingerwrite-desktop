@@ -48,10 +48,14 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             if let index = library.chapters.firstIndex(where: { $0.id == chapter.id }) {
                 let delta = chapter.wordCount - library.chapters[index].wordCount
+                let previousChapterToday = library.chapterProgress[chapter.id, default: 0]
+                let updatedChapterToday = max(0, previousChapterToday + delta)
+                let appliedDelta = updatedChapterToday - previousChapterToday
                 library.chapters[index] = chapter.summary
+                library.chapterProgress[chapter.id] = updatedChapterToday
                 if let novelID {
                     library.progress[novelID, default: 0] = max(
-                        0, library.progress[novelID, default: 0] + delta)
+                        0, library.progress[novelID, default: 0] + appliedDelta)
                 }
             }
             refreshGeneration += 1

@@ -27,24 +27,112 @@ final class LibraryStore: @unchecked Sendable {
         }
     }
 
+    static let schemaVersion = 2
+
     static func migrate(_ connection: Database) throws {
         let version = try connection.scalar("PRAGMA user_version")
-        guard version <= 1 else {
+        guard version <= schemaVersion else {
             throw StorageError.invalid(
                 "This library needs a newer Gingerwrite version. The file has not been migrated.")
         }
-        guard version == 0 else { return }
-        let tables = try connection.scalar("SELECT count(*) FROM sqlite_master WHERE type = 'table'")
-        guard tables == 0 else {
-            throw StorageError.invalid(
-                "Unrecognized library schema. Preserve this file and choose a Gingerwrite backup.")
+        guard version < schemaVersion else { return }
+        if version == 0 {
+            let tables = try connection.scalar("SELECT count(*) FROM sqlite_master WHERE type = 'table'")
+            guard tables == 0 else {
+                throw StorageError.invalid(
+                    "Unrecognized library schema. Preserve this file and choose a Gingerwrite backup.")
+            }
+            try connection.backup(
+                to: connection.url.deletingLastPathComponent().appendingPathComponent(
+                    "before-migration-\(UUID().uuidString).sqlite"))
+            try connection.transaction {
+                for statement in schema { try connection.execute(statement) }
+                try connection.execute("PRAGMA user_version = \(schemaVersion)")
+            }
+            return
         }
-        try connection.backup(
-            to: connection.url.deletingLastPathComponent().appendingPathComponent(
-                "before-migration-\(UUID().uuidString).sqlite"))
-        try connection.transaction {
-            for statement in schema { try connection.execute(statement) }
-            try connection.execute("PRAGMA user_version = 1")
+        if version == 1 {
+            try validateLibrary(connection, allowedVersions: [1])
+            try connection.backup(
+                to: connection.url.deletingLastPathComponent().appendingPathComponent(
+                    "before-migration-\(UUID().uuidString).sqlite"))
+            try connection.transaction {
+                try connection.execute(chapterProgressTable)
+                let progressRows = try connection.query("SELECT * FROM progress")
+                for row in progressRows {
+                    let record = try Records.progress(row)
+                    let chapters = try connection.query(
+                        "SELECT chapters.id, chapters.word_count, chapters.created, chapters.updated "
+                            + "FROM chapters JOIN acts ON acts.id = chapters.act_id "
+                            + "WHERE acts.novel_id = ? AND chapters.revision > 0 AND chapters.word_count > 0",
+                        [.text(record.novelID)])
+                    var updatedToday: [(id: String, count: Int, createdToday: Bool)] = []
+                    for chapterRow in chapters {
+                        guard
+                            let created = Double(try chapterRow.text("created")), created.isFinite,
+                            let updated = Double(try chapterRow.text("updated")), updated.isFinite
+                        else { continue }
+                        let updatedDate = GoalCalculator.dateKey(
+                            Date(timeIntervalSince1970: updated), timeZone: record.timeZone)
+                        guard updatedDate == record.date else { continue }
+                        let createdDate = GoalCalculator.dateKey(
+                            Date(timeIntervalSince1970: created), timeZone: record.timeZone)
+                        updatedToday.append(
+                            (
+                                id: try chapterRow.text("id"),
+                                count: try chapterRow.integer("word_count", minimum: 0),
+                                createdToday: createdDate == record.date
+                            ))
+                    }
+                    if record.delta < 0 {
+                        var recovered = 0
+                        for chapter in updatedToday {
+                            try connection.execute(
+                                "INSERT OR REPLACE INTO chapter_progress VALUES (?,?,?,?,?)",
+                                [
+                                    .text(record.novelID), .text(chapter.id), .text(record.date),
+                                    .text(record.timeZone), .integer(chapter.count),
+                                ])
+                            recovered += chapter.count
+                        }
+                        try connection.execute(
+                            "UPDATE progress SET delta = ? WHERE novel_id = ? AND date = ? AND time_zone = ?",
+                            [
+                                .integer(recovered), .text(record.novelID), .text(record.date),
+                                .text(record.timeZone),
+                            ])
+                    } else if record.delta == 0 {
+                        let createdAndEditedToday = updatedToday.filter(\.createdToday)
+                        if !createdAndEditedToday.isEmpty {
+                            var recovered = 0
+                            for chapter in createdAndEditedToday {
+                                try connection.execute(
+                                    "INSERT OR REPLACE INTO chapter_progress VALUES (?,?,?,?,?)",
+                                    [
+                                        .text(record.novelID), .text(chapter.id), .text(record.date),
+                                        .text(record.timeZone), .integer(chapter.count),
+                                    ])
+                                recovered += chapter.count
+                            }
+                            try connection.execute(
+                                "UPDATE progress SET delta = ? WHERE novel_id = ? AND date = ? AND time_zone = ?",
+                                [
+                                    .integer(recovered), .text(record.novelID), .text(record.date),
+                                    .text(record.timeZone),
+                                ])
+                        }
+                    } else if updatedToday.count == 1 {
+                        let chapter = updatedToday[0]
+                        try connection.execute(
+                            "INSERT OR REPLACE INTO chapter_progress VALUES (?,?,?,?,?)",
+                            [
+                                .text(record.novelID), .text(chapter.id), .text(record.date),
+                                .text(record.timeZone), .integer(min(record.delta, chapter.count)),
+                            ])
+                    }
+                }
+                try connection.execute("PRAGMA user_version = \(schemaVersion)")
+            }
         }
     }
 
@@ -65,7 +153,7 @@ final class LibraryStore: @unchecked Sendable {
     }
     // These strings are also the restore schema contract; concatenation preserves
     // their exact stored SQL while keeping the declarations readable.
-    static let schema = [
+    static let v1Schema = [
         "CREATE TABLE novels (id TEXT PRIMARY KEY, title TEXT NOT NULL, language TEXT NOT NULL, "
             + "time_zone TEXT NOT NULL, created REAL NOT NULL, updated REAL NOT NULL)",
         "CREATE TABLE acts (id TEXT PRIMARY KEY, novel_id TEXT NOT NULL REFERENCES novels(id) ON "
@@ -84,6 +172,14 @@ final class LibraryStore: @unchecked Sendable {
             + "time_zone))",
     ]
 
+    static let chapterProgressTable =
+        "CREATE TABLE chapter_progress (novel_id TEXT NOT NULL REFERENCES novels(id) ON DELETE CASCADE, "
+        + "chapter_id TEXT NOT NULL REFERENCES chapters(id) ON DELETE CASCADE, date TEXT NOT NULL, "
+        + "time_zone TEXT NOT NULL, delta INTEGER NOT NULL CHECK(delta >= 0), PRIMARY KEY(chapter_id, "
+        + "date, time_zone))"
+
+    static let schema = v1Schema + [chapterProgressTable]
+
     func load(now: Date = Date()) async throws -> Library {
         try await perform { connection in
             var library = Library()
@@ -99,15 +195,20 @@ final class LibraryStore: @unchecked Sendable {
                 library.goals[record.novelID] = record.goal
             }
             for novel in library.novels {
+                let dateKey = GoalCalculator.dateKey(now, timeZone: novel.timeZone)
                 let rows = try connection.query(
                     "SELECT * FROM progress WHERE novel_id = ? AND date = ? AND time_zone = ?",
-                    [
-                        .text(novel.id), .text(GoalCalculator.dateKey(now, timeZone: novel.timeZone)),
-                        .text(novel.timeZone),
-                    ])
+                    [.text(novel.id), .text(dateKey), .text(novel.timeZone)])
                 // The primary key permits at most one entry. Decode before using the delta;
                 // SQLite SUM would silently coerce malformed text to zero.
                 library.progress[novel.id] = max(0, try rows.first.map(Records.progress)?.delta ?? 0)
+                let chapterRows = try connection.query(
+                    "SELECT * FROM chapter_progress WHERE novel_id = ? AND date = ? AND time_zone = ?",
+                    [.text(novel.id), .text(dateKey), .text(novel.timeZone)])
+                for row in chapterRows {
+                    let record = try Records.chapterProgress(row)
+                    library.chapterProgress[record.chapterID] = record.delta
+                }
             }
             return library
         }
@@ -249,8 +350,8 @@ final class LibraryStore: @unchecked Sendable {
                         .text(body), .integer(count), .integer(WordCounter.version),
                         .real(now.timeIntervalSince1970), .text(chapterID),
                     ])
-                try Self.recordProgress(
-                    connection, actID: previousChapter.summary.actID,
+                try Self.recordChapterProgress(
+                    connection, actID: previousChapter.summary.actID, chapterID: chapterID,
                     delta: count - previousChapter.wordCount, now: now)
                 var summary = previousChapter.summary
                 summary.revision += 1
@@ -260,7 +361,9 @@ final class LibraryStore: @unchecked Sendable {
         }
     }
 
-    private static func recordProgress(_ connection: Database, actID: String, delta: Int, now: Date) throws {
+    private static func recordChapterProgress(
+        _ connection: Database, actID: String, chapterID: String, delta: Int, now: Date
+    ) throws {
         guard
             let novel = try connection.query(
                 "SELECT novels.* FROM novels JOIN acts ON acts.novel_id = novels.id WHERE acts.id = ?",
@@ -270,20 +373,39 @@ final class LibraryStore: @unchecked Sendable {
         let owner = try Records.novel(novel)
         let timeZoneID = owner.timeZone
         let id = owner.id
+        let dateKey = GoalCalculator.dateKey(now, timeZone: timeZoneID)
         if let row = try connection.query(
             "SELECT * FROM progress WHERE novel_id = ? AND date = ? AND time_zone = ?",
-            [.text(id), .text(GoalCalculator.dateKey(now, timeZone: timeZoneID)), .text(timeZoneID)]
+            [.text(id), .text(dateKey), .text(timeZoneID)]
         ).first {
             _ = try Records.progress(row)
         }
+        let previousChapterDelta: Int
+        if let row = try connection.query(
+            "SELECT * FROM chapter_progress WHERE chapter_id = ? AND date = ? AND time_zone = ?",
+            [.text(chapterID), .text(dateKey), .text(timeZoneID)]
+        ).first {
+            previousChapterDelta = try Records.chapterProgress(row).delta
+        } else {
+            previousChapterDelta = 0
+        }
+        let updatedChapterDelta = max(0, previousChapterDelta + delta)
+        let appliedDelta = updatedChapterDelta - previousChapterDelta
+        try connection.execute(
+            "INSERT INTO chapter_progress VALUES (?,?,?,?,?) ON CONFLICT(chapter_id,date,time_zone) "
+                + "DO UPDATE SET delta = ?",
+            [
+                .text(id), .text(chapterID), .text(dateKey), .text(timeZoneID),
+                .integer(updatedChapterDelta), .integer(updatedChapterDelta),
+            ])
         try connection.execute(
             "UPDATE novels SET updated = ? WHERE id = ?", [.real(now.timeIntervalSince1970), .text(id)])
         try connection.execute(
             "INSERT INTO progress VALUES (?,?,?,?) ON CONFLICT(novel_id,date,time_zone) DO UPDATE SET "
                 + "delta = MAX(0, MAX(0, delta) + ?)",
             [
-                .text(id), .text(GoalCalculator.dateKey(now, timeZone: timeZoneID)), .text(timeZoneID),
-                .integer(max(0, delta)), .integer(delta),
+                .text(id), .text(dateKey), .text(timeZoneID),
+                .integer(max(0, appliedDelta)), .integer(appliedDelta),
             ])
     }
 
@@ -345,14 +467,19 @@ final class LibraryStore: @unchecked Sendable {
     {
         try await perform { connection in
             try connection.transaction {
-                if entity == .chapters,
-                    let row = try connection.query(
-                        "SELECT act_id, word_count FROM chapters WHERE id = ?", [.text(id)]
-                    ).first
-                {
-                    try Self.recordProgress(
-                        connection, actID: try row.text("act_id"),
-                        delta: -(try row.integer("word_count", minimum: 0)), now: now)
+                if entity == .chapters {
+                    let rows = try connection.query(
+                        "SELECT * FROM chapter_progress WHERE chapter_id = ?", [.text(id)])
+                    for row in rows {
+                        let record = try Records.chapterProgress(row)
+                        try connection.execute(
+                            "UPDATE progress SET delta = MAX(0, delta - ?) "
+                                + "WHERE novel_id = ? AND date = ? AND time_zone = ?",
+                            [
+                                .integer(record.delta), .text(record.novelID), .text(record.date),
+                                .text(record.timeZone),
+                            ])
+                    }
                 }
                 if entity == .acts {
                     let count = try connection.scalar(
@@ -362,9 +489,19 @@ final class LibraryStore: @unchecked Sendable {
                             "Move this act's chapters elsewhere or explicitly delete the act and its chapters."
                         )
                     }
-                    let words = try connection.scalar(
-                        "SELECT COALESCE(SUM(word_count),0) FROM chapters WHERE act_id = ?", [.text(id)])
-                    try Self.recordProgress(connection, actID: id, delta: -words, now: now)
+                    let rows = try connection.query(
+                        "SELECT cp.* FROM chapter_progress cp JOIN chapters c ON c.id = cp.chapter_id "
+                            + "WHERE c.act_id = ?", [.text(id)])
+                    for row in rows {
+                        let record = try Records.chapterProgress(row)
+                        try connection.execute(
+                            "UPDATE progress SET delta = MAX(0, delta - ?) "
+                                + "WHERE novel_id = ? AND date = ? AND time_zone = ?",
+                            [
+                                .integer(record.delta), .text(record.novelID), .text(record.date),
+                                .text(record.timeZone),
+                            ])
+                    }
                 }
                 try connection.execute("DELETE FROM \(entity.rawValue) WHERE id = ?", [.text(id)])
             }
@@ -419,12 +556,16 @@ final class LibraryStore: @unchecked Sendable {
         }
     }
 
-    static func validateLibrary(_ connection: Database) throws {
+    static func validateLibrary(
+        _ connection: Database, allowedVersions: Set<Int> = [schemaVersion]
+    ) throws {
         try connection.verify()
-        guard try connection.scalar("PRAGMA user_version") == 1 else {
+        let version = try connection.scalar("PRAGMA user_version")
+        guard allowedVersions.contains(version) else {
             throw StorageError.invalid("Backup schema is unsupported")
         }
-        for statement in schema {
+        let expectedStatements = version == 1 ? v1Schema : schema
+        for statement in expectedStatements {
             let table = statement.split(separator: " ")[2]
             let actual = try connection.query(
                 "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [.text(String(table))]
@@ -445,6 +586,11 @@ final class LibraryStore: @unchecked Sendable {
         }
         for row in try connection.query("SELECT * FROM goals") { _ = try Records.goal(row) }
         for row in try connection.query("SELECT * FROM progress") { _ = try Records.progress(row) }
+        if version >= 2 {
+            for row in try connection.query("SELECT * FROM chapter_progress") {
+                _ = try Records.chapterProgress(row)
+            }
+        }
     }
 
     func restore(from candidateURL: URL) async throws {
@@ -456,7 +602,7 @@ final class LibraryStore: @unchecked Sendable {
                             != self.url.standardizedFileURL.resolvingSymlinksInPath()
                     else { throw StorageError.invalid("Choose a backup, not the live library") }
                     let source = try Database(url: candidateURL, readOnly: true)
-                    try Self.validateLibrary(source)
+                    try Self.validateLibrary(source, allowedVersions: [1, Self.schemaVersion])
                     let folder = self.url.deletingLastPathComponent()
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     let stagedLibraryURL = folder.appendingPathComponent(
@@ -498,6 +644,7 @@ final class LibraryStore: @unchecked Sendable {
                         try FileManager.default.moveItem(at: stagedLibraryURL, to: self.url)
                     }
                     let restoredDatabase = try Database(url: self.url)
+                    try Self.migrate(restoredDatabase)
                     try Self.validateLibrary(restoredDatabase)
                     try Self.recount(restoredDatabase)
                     self.database = restoredDatabase

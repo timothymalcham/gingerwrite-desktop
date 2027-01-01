@@ -84,10 +84,24 @@ enum Records {
             novelID: row.text("novel_id"), date: row.dateKey("date"), timeZone: row.timeZone(),
             delta: row.integer("delta"))
     }
+
+    static func chapterProgress(_ row: [String: String]) throws -> ChapterProgressRecord {
+        try ChapterProgressRecord(
+            novelID: row.text("novel_id"), chapterID: row.text("chapter_id"), date: row.dateKey("date"),
+            timeZone: row.timeZone(), delta: row.integer("delta", minimum: 0))
+    }
 }
 
 struct ProgressRecord {
     let novelID: String
+    let date: String
+    let timeZone: String
+    let delta: Int
+}
+
+struct ChapterProgressRecord {
+    let novelID: String
+    let chapterID: String
     let date: String
     let timeZone: String
     let delta: Int

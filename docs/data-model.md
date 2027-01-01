@@ -4,11 +4,13 @@ The live library is `~/Library/Application Support/Gingerwrite/Library.sqlite`. 
 storage. Do not move the live database into a cloud-sync or network folder. Exports and standalone
 backups can be moved freely. UI preferences live in UserDefaults under `app.gingerwrite.desktop`.
 
-Schema version 1 is defined in `LibraryStore.schema` and recorded in SQLite `user_version`. Schema
-changes are forward-only. Initial migration preserves a verified pre-migration copy and creates
-tables transactionally; unknown existing tables and newer versions are refused. There are no earlier
-released schemas to migrate. A future schema change must add an ordered migration and fixtures
-before incrementing this version.
+Schema version 2 is defined in `LibraryStore.schema` and recorded in SQLite `user_version`. Schema
+changes are forward-only. Migrations preserve a verified pre-migration copy (`before-migration-*.sqlite`)
+and apply schema updates transactionally; unknown existing tables and newer versions are refused.
+Upgrading from schema version 1 adds `chapter_progress` and recovers same-day edited chapters for
+any negative or zeroed v1 progress rows. Valid version 1 backups remain restorable and migrate
+forward during restore. A future schema change must add an ordered migration and fixtures before
+incrementing this version.
 
 | Table | Ownership and constraints |
 | --- | --- |
@@ -16,7 +18,8 @@ before incrementing this version.
 | acts | UUID, novel foreign key with cascade, title, integer position, timestamps; unique novel/position |
 | chapters | UUID, act foreign key with cascade, title, position, exact body, nonnegative revision and word count, count version, timestamps; unique act/position |
 | goals | UUID, unique novel foreign key, positive target, deadline as YYYY-MM-DD, timestamps |
-| progress | novel foreign key, calendar date, historical time zone, signed net delta; unique novel/date/zone |
+| progress | novel foreign key, calendar date, historical time zone, daily committed total; unique novel/date/zone |
+| chapter_progress | novel and chapter foreign keys with cascade, calendar date, historical time zone, nonnegative per-chapter daily committed words; unique chapter/date/zone |
 
 Parent/position uniqueness also creates indexes for ordered lookups. Reordering assigns temporary
 negative positions before final positions inside one transaction. Positions may have gaps after
