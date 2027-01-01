@@ -624,13 +624,53 @@ struct MainView: View {
                     }
                     .frame(height: 3)
 
-                    if status.state == .active, let pace = status.pace {
-                        Text(dailyPaceMessage(pace))
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(EditorialTheme.primaryText)
-                            .lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 2)
+                    if let daily = GoalCalculator.dailyProgress(
+                        goal: goal, words: model.total, todayNetChange: todayNetWordChange,
+                        now: model.now, calendar: GoalCalculator.calendar(timeZone: novel.timeZone))
+                    {
+                        hairline.frame(height: 1)
+                            .padding(.vertical, 6)
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text("TODAY")
+                                    .font(.system(size: 10, weight: .medium))
+                                    .tracking(1.3)
+                                    .foregroundStyle(EditorialTheme.quietText)
+                                Spacer()
+                                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                    Text(daily.written.formatted())
+                                        .font(.system(size: 12.5, weight: .medium))
+                                        .monospacedDigit()
+                                        .foregroundStyle(
+                                            daily.isComplete
+                                                ? EditorialTheme.success : EditorialTheme.primaryText)
+                                    Text("/ \(daily.target.formatted())")
+                                        .font(.system(size: 12))
+                                        .monospacedDigit()
+                                        .foregroundStyle(EditorialTheme.quietText)
+                                }
+                            }
+
+                            GeometryReader { geometry in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(EditorialTheme.inset)
+                                    Capsule()
+                                        .fill(
+                                            daily.isComplete
+                                                ? EditorialTheme.success : EditorialTheme.accent
+                                        )
+                                        .frame(width: max(0, geometry.size.width * daily.fraction))
+                                }
+                            }
+                            .frame(height: 3)
+
+                            Text(dailyProgressMessage(daily))
+                                .font(.system(size: 12.5))
+                                .foregroundStyle(EditorialTheme.secondaryText)
+                                .lineSpacing(3)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
 
@@ -774,14 +814,25 @@ struct MainView: View {
         }
     }
 
-    private func dailyPaceMessage(_ pace: Int) -> String {
-        "Write \(pace.formatted()) \(pace == 1 ? "word" : "words") a day to reach this goal."
+    private var todayNetWordChange: Int {
+        model.library.progress[model.novelID ?? "", default: 0]
+            + (editor.liveCount - (editor.chapter?.wordCount ?? 0))
+    }
+
+    private func dailyProgressMessage(_ daily: DailyGoalProgress) -> String {
+        if daily.isComplete {
+            let ahead = daily.written - daily.target
+            if ahead > 0 {
+                return "Daily goal reached — \(ahead.formatted()) ahead."
+            }
+            return "Daily goal reached."
+        }
+        let left = daily.remaining
+        return "\(left.formatted()) \(left == 1 ? "word" : "words") left for today’s goal."
     }
 
     private func goalRows(goal: WritingGoal, status: GoalStatus) -> [(String, String)] {
-        let delta =
-            model.library.progress[model.novelID ?? "", default: 0]
-            + (editor.liveCount - (editor.chapter?.wordCount ?? 0))
+        let delta = todayNetWordChange
         return [
             ("Remaining", status.remaining.formatted()),
             ("Daily pace", status.pace.map { "\($0.formatted()) words" } ?? "Deadline passed"),

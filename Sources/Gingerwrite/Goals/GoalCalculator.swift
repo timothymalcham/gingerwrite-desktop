@@ -12,6 +12,20 @@ struct GoalStatus: Equatable {
     let pace: Int?
 }
 
+struct DailyGoalProgress: Equatable {
+    let written: Int
+    let target: Int
+
+    var remaining: Int { max(0, target - written) }
+
+    var fraction: Double {
+        guard target > 0 else { return 0 }
+        return min(1, max(0, Double(written) / Double(target)))
+    }
+
+    var isComplete: Bool { target > 0 && written >= target }
+}
+
 enum GoalCalculator {
     static func calendar(timeZone: String) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -45,5 +59,18 @@ enum GoalCalculator {
         return GoalStatus(
             state: .active, remaining: remaining, days: days,
             pace: remaining / days + (remaining % days == 0 ? 0 : 1))
+    }
+
+    static func dailyProgress(
+        goal: WritingGoal, words: Int, todayNetChange: Int, now: Date, calendar: Calendar
+    ) -> DailyGoalProgress? {
+        guard let current = calculate(goal: goal, words: words, now: now, calendar: calendar),
+            current.state == .active, let currentPace = current.pace
+        else { return nil }
+        let startOfDayWords = max(0, max(0, words) - todayNetChange)
+        let startOfDayRemaining = max(0, goal.target - startOfDayWords)
+        let startOfDayPace =
+            startOfDayRemaining / current.days + (startOfDayRemaining % current.days == 0 ? 0 : 1)
+        return DailyGoalProgress(written: todayNetChange, target: max(startOfDayPace, currentPace))
     }
 }
