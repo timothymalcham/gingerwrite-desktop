@@ -1,35 +1,68 @@
 import AppKit
 import SwiftUI
 
-enum TokyoNight {
-    static let chrome = adaptive(dark: 0x20242A, light: 0xF0F1F4)
-    static let canvas = adaptive(dark: 0x1A1B26, light: 0xE6E7ED)
-    static let sidebar = adaptive(dark: 0x16161E, light: 0xD5D6DB)
-    static let inset = adaptive(dark: 0x14141B, light: 0xDCDDE3)
-    static let selection = adaptive(dark: 0x202330, light: 0xC4C8DA)
-    static let hover = adaptive(dark: 0x1C1D29, light: 0xCED0D9)
-    static let divider = adaptive(dark: 0x101014, light: 0xC1C2C7)
-    static let primaryText = adaptive(dark: 0xA9B1D6, light: 0x343B58)
-    static let secondaryText = adaptive(dark: 0x787C99, light: 0x6C6E75)
-    static let quietText = adaptive(dark: 0x515670, light: 0x8C8E96)
-    static let accent = adaptive(dark: 0x7AA2F7, light: 0x2959AA)
-    static let success = adaptive(dark: 0x9ECE6A, light: 0x385F0D)
-    static let warning = adaptive(dark: 0xE0AF68, light: 0x8F5E15)
-    static let error = adaptive(dark: 0xF7768E, light: 0x8C4351)
+enum EditorialTheme {
+    static let canvas = adaptive(dark: 0x161513, light: 0xFAF8F4)
+    static let sidebar = adaptive(dark: 0x121110, light: 0xF3EFE8)
+    static let inset = adaptive(dark: 0x1D1B18, light: 0xEAE4DA)
+    static let selection = adaptive(dark: 0x23201C, light: 0xE7E0D5)
+    static let hover = adaptive(dark: 0x1B1916, light: 0xEDE7DD)
+    static let divider = adaptive(
+        dark: NSColor(srgbRed: 1.0, green: 0.97, blue: 0.93, alpha: 0.075),
+        light: NSColor(srgbRed: 0.15, green: 0.13, blue: 0.11, alpha: 0.085))
+    static let primaryText = adaptive(dark: 0xEAE4DA, light: 0x24201C)
+    static let secondaryText = adaptive(dark: 0x989084, light: 0x6E665C)
+    static let quietText = adaptive(dark: 0x655F57, light: 0x9A9186)
+    static let accent = adaptive(dark: 0xD4845A, light: 0xB55A32)
+    static let accentSubtle = adaptive(
+        dark: NSColor(srgbRed: 0.831, green: 0.518, blue: 0.353, alpha: 0.14),
+        light: NSColor(srgbRed: 0.710, green: 0.353, blue: 0.196, alpha: 0.11))
+    static let accentBorder = adaptive(
+        dark: NSColor(srgbRed: 0.831, green: 0.518, blue: 0.353, alpha: 0.30),
+        light: NSColor(srgbRed: 0.710, green: 0.353, blue: 0.196, alpha: 0.24))
+    static let success = adaptive(dark: 0x85A672, light: 0x4B7340)
+    static let warning = adaptive(dark: 0xD9A760, light: 0x9F6F24)
+    static let error = adaptive(dark: 0xD66D67, light: 0xB04440)
 
-    static let canvasNSColor = adaptiveNSColor(dark: 0x1A1B26, light: 0xE6E7ED)
-    static let primaryTextNSColor = adaptiveNSColor(dark: 0xA9B1D6, light: 0x343B58)
-    static let selectionNSColor = adaptiveNSColor(dark: 0x515C7E, light: 0xB6BDD5)
+    static let canvasNSColor = adaptiveNSColor(dark: 0x161513, light: 0xFAF8F4)
+    static let primaryTextNSColor = adaptiveNSColor(dark: 0xEAE4DA, light: 0x24201C)
+    static let secondaryTextNSColor = adaptiveNSColor(dark: 0x989084, light: 0x6E665C)
+    static let accentNSColor = adaptiveNSColor(dark: 0xD4845A, light: 0xB55A32)
+    static let textSelectionNSColor = adaptiveNSColor(
+        dark: NSColor(srgbRed: 0.831, green: 0.518, blue: 0.353, alpha: 0.26),
+        light: NSColor(srgbRed: 0.710, green: 0.353, blue: 0.196, alpha: 0.18))
 
     private static func adaptive(dark: Int, light: Int) -> Color {
         Color(nsColor: adaptiveNSColor(dark: dark, light: light))
     }
 
+    private static func adaptive(dark: NSColor, light: NSColor) -> Color {
+        Color(nsColor: adaptiveNSColor(dark: dark, light: light))
+    }
+
     private static func adaptiveNSColor(dark: Int, light: Int) -> NSColor {
+        adaptiveNSColor(dark: NSColor(rgb: dark), light: NSColor(rgb: light))
+    }
+
+    private static func adaptiveNSColor(dark: NSColor, light: NSColor) -> NSColor {
         NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return NSColor(rgb: isDark ? dark : light)
+            return isDark ? dark : light
         }
+    }
+}
+
+enum EditorialFont {
+    static func regular(_ size: CGFloat) -> Font {
+        .custom("Spectral-Regular", size: size)
+    }
+
+    static func medium(_ size: CGFloat) -> Font {
+        .custom("Spectral-Medium", size: size)
+    }
+
+    static func italic(_ size: CGFloat) -> Font {
+        .custom("Spectral-Italic", size: size)
     }
 }
 
@@ -50,8 +83,8 @@ struct MainView: View {
     @AppStorage("writingSize") private var writingSize = EditorTypography.defaultPointSize
     @AppStorage("spelling") private var spelling = true
     @AppStorage("correction") private var correction = false
-    @AppStorage("outlineSidebarWidth") private var outlineSidebarWidth = 270.0
-    @AppStorage("inspectorSidebarWidth") private var inspectorSidebarWidth = 300.0
+    @AppStorage("outlineSidebarWidth") private var outlineSidebarWidth = 250.0
+    @AppStorage("inspectorSidebarWidth") private var inspectorSidebarWidth = 280.0
     @State private var expandedNovels: Set<String> = []
     @State private var expandedActs: Set<String> = []
     @State private var rename: RenameRequest?
@@ -88,7 +121,7 @@ struct MainView: View {
                 librarySidebar.frame(width: outlineSidebarWidth)
                 SidebarResizeHandle(
                     width: $outlineSidebarWidth,
-                    range: 220...420,
+                    range: 210...400,
                     dragDirection: 1,
                     label: "Resize novels sidebar")
             }
@@ -97,7 +130,7 @@ struct MainView: View {
             if inspectorVisible && !model.focusMode {
                 SidebarResizeHandle(
                     width: $inspectorSidebarWidth,
-                    range: 240...420,
+                    range: 240...400,
                     dragDirection: -1,
                     label: "Resize inspector")
                 inspector.frame(width: inspectorSidebarWidth)
@@ -107,39 +140,14 @@ struct MainView: View {
             if let novelID = model.novelID { expandedNovels.insert(novelID) }
             if let actID = editor.chapter?.summary.actID { expandedActs.insert(actID) }
         }
-        .background(WindowCloseGuard(model: model))
-        .background(TokyoNight.canvas)
-        .foregroundStyle(TokyoNight.primaryText)
+        .ignoresSafeArea(.container, edges: .top)
+        .background(WindowCloseGuard(model: model, focusMode: model.focusMode))
+        .background(EditorialTheme.canvas)
+        .foregroundStyle(EditorialTheme.primaryText)
         .font(.system(size: 13))
-        .tint(TokyoNight.accent)
+        .tint(EditorialTheme.accent)
         .frame(minWidth: 960, minHeight: 560)
         .overlay(alignment: .top) { focusBar }
-        .toolbar {
-            if !model.focusMode {
-                ToolbarItem(placement: .navigation) {
-                    Button {
-                        outlineVisible.toggle()
-                    } label: {
-                        Label("Toggle novels", systemImage: "sidebar.left")
-                    }
-                }
-                ToolbarItemGroup {
-                    Button {
-                        inspectorVisible.toggle()
-                    } label: {
-                        Label("Toggle inspector", systemImage: "sidebar.right")
-                    }
-                    Button {
-                        model.focusMode = true
-                    } label: {
-                        Label("Focus mode", systemImage: "arrow.up.left.and.arrow.down.right")
-                    }
-                }
-            }
-        }
-        .toolbarBackground(TokyoNight.chrome, for: .windowToolbar)
-        .toolbarBackground(.visible, for: .windowToolbar)
-        .toolbar(model.focusMode ? .hidden : .visible, for: .windowToolbar)
         .onChange(of: model.focusMode) { _, focusMode in
             focusBarVisible = false
             if !focusMode { focusBarTopInset = 0 }
@@ -191,8 +199,8 @@ struct MainView: View {
         }
     }
 
-    private var divider: some View {
-        Rectangle().fill(TokyoNight.divider).frame(width: 1)
+    private var hairline: some View {
+        Rectangle().fill(EditorialTheme.divider)
     }
 
     @ViewBuilder
@@ -207,8 +215,8 @@ struct MainView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if let chapter = editor.chapter {
                     Text(chapter.summary.title)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(TokyoNight.secondaryText)
+                        .font(EditorialFont.regular(13.5))
+                        .foregroundStyle(EditorialTheme.secondaryText)
                         .lineLimit(1)
                         .padding(.horizontal, 72)
                         .opacity(focusBarVisible ? 1 : 0)
@@ -219,6 +227,8 @@ struct MainView: View {
                         model.focusMode = false
                     } label: {
                         Image(systemName: "arrow.down.right.and.arrow.up.left")
+                            .font(.system(size: 12))
+                            .foregroundStyle(EditorialTheme.secondaryText)
                             .frame(width: 26, height: 26)
                             .contentShape(Rectangle())
                     }
@@ -227,14 +237,14 @@ struct MainView: View {
                     .accessibilityLabel("Leave focus mode")
                     .disabled(!focusBarVisible)
                 }
-                .padding(.horizontal, 7)
+                .padding(.horizontal, 10)
                 .opacity(focusBarVisible ? 1 : 0)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 38)
-            .background(TokyoNight.sidebar.opacity(focusBarVisible ? 1 : 0))
+            .background(EditorialTheme.sidebar.opacity(focusBarVisible ? 0.96 : 0))
             .overlay(alignment: .bottom) {
-                Rectangle().fill(TokyoNight.divider).frame(height: 1)
+                hairline.frame(height: 1)
                     .opacity(focusBarVisible ? 1 : 0)
             }
             .accessibilityHidden(!focusBarVisible)
@@ -251,31 +261,33 @@ struct MainView: View {
 
     private var librarySidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Text("Novels")
-                    .font(.system(size: 18, weight: .medium))
+            HStack(spacing: 4) {
                 Spacer()
-                Button {
+                QuietIconButton(systemName: "plus", help: "New novel", disabled: !model.canEdit) {
                     model.presentNewNovel()
-                } label: {
-                    Image(systemName: "doc.badge.plus")
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .help("New novel")
-                .accessibilityLabel("New novel")
-                .disabled(!model.canEdit)
+                QuietIconButton(systemName: "sidebar.left", help: "Hide novels") {
+                    outlineVisible = false
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 18)
-            .padding(.bottom, 12)
+            .padding(.leading, 76)
+            .padding(.trailing, 10)
+            .frame(height: 38)
+
+            Text("LIBRARY")
+                .font(.system(size: 10, weight: .medium))
+                .tracking(1.3)
+                .foregroundStyle(EditorialTheme.quietText)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 8)
 
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
+                LazyVStack(alignment: .leading, spacing: 2) {
                     if model.library.novels.isEmpty {
                         Text("Create your first novel to begin.")
-                            .foregroundStyle(TokyoNight.secondaryText)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(EditorialTheme.quietText)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
                     }
@@ -283,12 +295,12 @@ struct MainView: View {
                         novelOutline(novel)
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 16)
             }
 
-            divider.frame(maxWidth: .infinity).frame(height: 1)
-            HStack(spacing: 10) {
+            hairline.frame(maxWidth: .infinity).frame(height: 1)
+            HStack(spacing: 8) {
                 Menu {
                     Button("Back Up…") { model.backup() }
                     Button("Restore…") { model.restore() }
@@ -296,27 +308,42 @@ struct MainView: View {
                         NSWorkspace.shared.activateFileViewerSelecting([model.store.url])
                     }
                 } label: {
-                    Label("Library Safety", systemImage: "lock.shield")
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 8)
+                    HStack(spacing: 5) {
+                        Image(systemName: "externaldrive")
+                            .font(.system(size: 10.5))
+                        Text("Library")
+                            .font(.system(size: 11.5))
+                    }
+                    .foregroundStyle(EditorialTheme.quietText)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 5)
+                    .contentShape(Rectangle())
                 }
                 .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("Library Safety")
+
                 Spacer(minLength: 0)
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(editor.status == "Saved" ? TokyoNight.success : TokyoNight.warning)
-                        .frame(width: 6, height: 6)
+
+                HStack(spacing: 5) {
+                    if editor.status != "Saved" {
+                        Circle()
+                            .fill(editor.errorMessage != nil ? EditorialTheme.error : EditorialTheme.warning)
+                            .frame(width: 5, height: 5)
+                    }
                     Text(editor.status)
-                        .font(.system(size: 12))
-                        .foregroundStyle(TokyoNight.secondaryText)
+                        .font(.system(size: 11))
+                        .foregroundStyle(EditorialTheme.quietText)
                         .lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Save status: \(editor.status)")
             }
-            .padding(8)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
         }
-        .background(TokyoNight.sidebar)
+        .background(EditorialTheme.sidebar.ignoresSafeArea(edges: .top))
     }
 
     @ViewBuilder
@@ -347,22 +374,32 @@ struct MainView: View {
         }
 
         if expandedNovels.contains(novel.id) {
-            ForEach(acts(for: novel)) { act in
-                actOutline(act, novel: novel)
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(acts(for: novel)) { act in
+                    actOutline(act, novel: novel)
+                }
             }
+            .padding(.bottom, 8)
         }
     }
 
     @ViewBuilder
     private func actOutline(_ act: Act, novel: Novel) -> some View {
-        OutlineRow(
+        let actChapters = chapters(for: act)
+        ActRow(
             title: act.title,
-            icon: expandedActs.contains(act.id) ? "chevron.down" : "chevron.right",
-            indentation: 22,
-            selected: false,
-            action: { toggle(act.id, in: &expandedActs) }
+            expanded: expandedActs.contains(act.id),
+            toggle: { toggle(act.id, in: &expandedActs) },
+            addChapter: {
+                expandedActs.insert(act.id)
+                model.addChapter(act)
+            }
         )
         .contextMenu {
+            Button("Add Chapter") {
+                expandedActs.insert(act.id)
+                model.addChapter(act)
+            }
             Button("Rename…") {
                 rename = .init(id: act.id, entity: .acts, title: act.title)
             }
@@ -377,11 +414,11 @@ struct MainView: View {
         }
 
         if expandedActs.contains(act.id) {
-            ForEach(chapters(for: act)) { chapter in
-                OutlineRow(
+            ForEach(actChapters) { chapter in
+                let count = chapter.id == editor.chapter?.id ? editor.liveCount : chapter.wordCount
+                ChapterRow(
                     title: chapter.title,
-                    icon: "doc.text",
-                    indentation: 42,
+                    wordCount: count,
                     selected: chapter.id == editor.chapter?.id,
                     action: { model.selectChapter(chapter) }
                 )
@@ -392,11 +429,11 @@ struct MainView: View {
                     Button("Move Up") {
                         model.reorder(.chapters, id: chapter.id, parentID: act.id, direction: -1)
                     }
-                    .disabled(chapters(for: act).first?.id == chapter.id)
+                    .disabled(actChapters.first?.id == chapter.id)
                     Button("Move Down") {
                         model.reorder(.chapters, id: chapter.id, parentID: act.id, direction: 1)
                     }
-                    .disabled(chapters(for: act).last?.id == chapter.id)
+                    .disabled(actChapters.last?.id == chapter.id)
                     Menu("Move to Act") {
                         ForEach(acts(for: novel).filter { $0.id != act.id }) { target in
                             Button(target.title) {
@@ -413,14 +450,20 @@ struct MainView: View {
                     }
                 }
             }
-            OutlineRow(
-                title: "Add chapter",
-                icon: "plus",
-                indentation: 42,
-                selected: false,
-                muted: true,
-                action: { model.addChapter(act) }
-            )
+            if actChapters.isEmpty {
+                Button {
+                    model.addChapter(act)
+                } label: {
+                    Text("New chapter")
+                        .font(.system(size: 12))
+                        .foregroundStyle(EditorialTheme.quietText)
+                        .padding(.leading, 26)
+                        .padding(.vertical, 5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -445,67 +488,95 @@ struct MainView: View {
                         size: writingSize, focusMode: model.focusMode)
                 )
                 .frame(maxWidth: .infinity)
-                .background(TokyoNight.canvas)
+                .background(EditorialTheme.canvas)
             } else {
-                ContentUnavailableView {
-                    Label(
-                        model.novel == nil ? "A place for your next novel" : "Ready for a new chapter",
-                        systemImage: "book.closed")
-                } description: {
-                    Text("Your writing stays on this Mac.")
-                } actions: {
+                VStack(spacing: 12) {
+                    Text(model.novel == nil ? "A quiet place for your novel" : "Ready for a new chapter")
+                        .font(EditorialFont.medium(22))
+                        .foregroundStyle(EditorialTheme.primaryText)
+                    Text("Your writing stays local on this Mac.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(EditorialTheme.secondaryText)
                     if model.novel == nil {
-                        Button("Create a novel") { model.presentNewNovel() }
-                            .buttonStyle(.borderedProminent)
+                        EditorialButton("Create a novel", style: .accent) {
+                            model.presentNewNovel()
+                        }
+                        .padding(.top, 8)
                     } else if let act = model.acts.first {
-                        Button("Add chapter") { model.addChapter(act) }
+                        EditorialButton("Add chapter", style: .accent) {
+                            model.addChapter(act)
+                        }
+                        .padding(.top, 8)
                     }
                 }
-                .foregroundStyle(TokyoNight.primaryText)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             if !model.ready {
                 HStack {
                     Text("Reload the library to resume editing.")
+                        .foregroundStyle(EditorialTheme.secondaryText)
                     Spacer()
-                    Button("Reload Library") { Task { await model.reloadLibrary() } }
-                        .disabled(model.busy)
+                    EditorialButton("Reload Library", style: .secondary) {
+                        Task { await model.reloadLibrary() }
+                    }
+                    .disabled(model.busy)
                 }
-                .padding(12)
-                .background(TokyoNight.inset)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(EditorialTheme.inset)
+                .overlay(alignment: .top) { hairline.frame(height: 1) }
             }
             if editor.errorMessage != nil {
-                HStack {
+                HStack(spacing: 10) {
                     Label(editor.status, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(TokyoNight.error)
+                        .foregroundStyle(EditorialTheme.error)
                     Spacer()
-                    Button("Retry Save") { Task { _ = await editor.flush() } }
-                    Button("Export Buffer…") { model.exportBuffer() }
+                    EditorialButton("Retry Save", style: .secondary) {
+                        Task { _ = await editor.flush() }
+                    }
+                    EditorialButton("Export Buffer…", style: .secondary) {
+                        model.exportBuffer()
+                    }
                 }
-                .padding(12)
-                .background(TokyoNight.inset)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(EditorialTheme.inset)
+                .overlay(alignment: .top) { hairline.frame(height: 1) }
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity)
-        .background(TokyoNight.canvas)
+        .background(EditorialTheme.canvas)
+        .overlay(alignment: .top) {
+            if !model.focusMode {
+                HStack(spacing: 4) {
+                    if !outlineVisible {
+                        QuietIconButton(systemName: "sidebar.left", help: "Show novels") {
+                            outlineVisible = true
+                        }
+                        .padding(.leading, 76)
+                    }
+                    Spacer()
+                    QuietIconButton(
+                        systemName: "arrow.up.left.and.arrow.down.right", help: "Focus mode"
+                    ) {
+                        model.focusMode = true
+                    }
+                    QuietIconButton(
+                        systemName: "sidebar.right",
+                        help: inspectorVisible ? "Hide inspector" : "Show inspector"
+                    ) {
+                        inspectorVisible.toggle()
+                    }
+                }
+                .padding(.trailing, 10)
+                .frame(height: 38)
+            }
+        }
     }
 
     private var inspector: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 14) {
-                HStack {
-                    Text("Inspector")
-                        .font(.system(size: 18, weight: .medium))
-                    Spacer()
-                }
-                Picker("Inspector", selection: $inspectorTab) {
-                    ForEach(InspectorTab.allCases) { tab in Text(tab.rawValue).tag(tab) }
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-            }
-            .padding(16)
-            divider.frame(maxWidth: .infinity).frame(height: 1)
+            InspectorTabBar(selection: $inspectorTab)
 
             ScrollView {
                 Group {
@@ -515,10 +586,11 @@ struct MainView: View {
                     case .info: infoInspector
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 20)
             }
         }
-        .background(TokyoNight.sidebar)
+        .background(EditorialTheme.sidebar)
     }
 
     @ViewBuilder
@@ -528,44 +600,59 @@ struct MainView: View {
                 goal: goal, words: model.total, now: model.now,
                 calendar: GoalCalculator.calendar(timeZone: novel.timeZone))
         {
-            VStack(alignment: .leading, spacing: 22) {
-                InspectorHeading(title: "Manuscript goal", subtitle: goalSummary(status))
-                VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(model.total.formatted())
+                                .font(EditorialFont.regular(28))
+                                .monospacedDigit()
+                                .foregroundStyle(EditorialTheme.primaryText)
+                            Text("/ \(goal.target.formatted())")
+                                .font(.system(size: 12.5))
+                                .monospacedDigit()
+                                .foregroundStyle(EditorialTheme.quietText)
+                        }
+                        Text(goalSummary(status))
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(EditorialTheme.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
                     GeometryReader { geometry in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(TokyoNight.inset)
-                            Capsule().fill(TokyoNight.accent).frame(
-                                width: geometry.size.width * goalProgress(target: goal.target))
+                            Capsule().fill(EditorialTheme.inset)
+                            Capsule().fill(EditorialTheme.accent).frame(
+                                width: max(0, geometry.size.width * goalProgress(target: goal.target)))
                         }
                     }
-                    .frame(height: 7)
-                    HStack {
-                        Text("\(model.total.formatted()) written")
-                        Spacer()
-                        Text("\(goal.target.formatted()) words")
-                    }
-                    .font(.system(size: 12))
-                    .foregroundStyle(TokyoNight.secondaryText)
+                    .frame(height: 3)
+
                     if status.state == .active, let pace = status.pace {
                         Text(dailyPaceMessage(pace))
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(TokyoNight.primaryText)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 4)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(EditorialTheme.primaryText)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
                     }
                 }
+
                 StatRows(rows: goalRows(goal: goal, status: status))
-                Button("Edit novel & goal…") { novelSettings = novel }
-                    .buttonStyle(.bordered)
+
+                EditorialButton("Edit goal…", style: .secondary) {
+                    novelSettings = novel
+                }
             }
         } else if let novel = model.novel {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
                 InspectorHeading(
-                    title: "Set a writing goal",
+                    title: "Writing goal",
                     subtitle:
-                        "Choose a total word count and deadline. Your daily pace will adapt as you write.")
-                Button("Set goal…") { novelSettings = novel }
-                    .buttonStyle(.borderedProminent)
+                        "Choose a total word count and finish date. Your daily pace adapts as you write.")
+                EditorialButton("Set goal…", style: .accent) {
+                    novelSettings = novel
+                }
             }
         } else {
             InspectorEmpty(message: "Select a novel to see its writing goal.")
@@ -581,31 +668,43 @@ struct MainView: View {
                 InspectorHeading(
                     title: "Spelling is off",
                     subtitle: "Enable spelling checks in Settings to review the current chapter.")
-                SettingsLink { Text("Open Settings…") }
+                SettingsLink {
+                    Text("Open Settings…")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(EditorialTheme.accent)
+                }
+                .buttonStyle(.plain)
             }
         } else {
             let misspellings = ChapterAnalysis.misspellings(in: editor.body, language: model.novel?.language)
             VStack(alignment: .leading, spacing: 16) {
                 InspectorHeading(
                     title: misspellings.isEmpty
-                        ? "No spelling issues" : "\(misspellings.count) spelling issues",
+                        ? "No spelling issues"
+                        : "\(misspellings.count) \(misspellings.count == 1 ? "flagged word" : "flagged words")",
                     subtitle: misspellings.isEmpty
-                        ? "The current chapter has no words flagged by macOS spelling."
-                        : "Words flagged in the current chapter. Repeated words are grouped.")
-                ForEach(misspellings) { item in
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(item.word)
-                            .foregroundStyle(TokyoNight.primaryText)
-                        Spacer()
-                        if item.count > 1 {
-                            Text("×\(item.count)")
-                                .font(.system(size: 12))
-                                .foregroundStyle(TokyoNight.secondaryText)
+                        ? "No words flagged by macOS spelling in this chapter."
+                        : "Flagged in the current chapter. Repeated words are grouped.")
+                if !misspellings.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(Array(misspellings.enumerated()), id: \.element.id) { index, item in
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(item.word)
+                                    .font(EditorialFont.regular(14))
+                                    .foregroundStyle(EditorialTheme.primaryText)
+                                Spacer()
+                                if item.count > 1 {
+                                    Text("×\(item.count)")
+                                        .font(.system(size: 11.5))
+                                        .monospacedDigit()
+                                        .foregroundStyle(EditorialTheme.quietText)
+                                }
+                            }
+                            .padding(.vertical, 8)
+                            if index < misspellings.count - 1 {
+                                hairline.frame(height: 1)
+                            }
                         }
-                    }
-                    .padding(.vertical, 9)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(TokyoNight.divider).frame(height: 1)
                     }
                 }
             }
@@ -618,26 +717,40 @@ struct MainView: View {
             InspectorEmpty(message: "Select a chapter to see its statistics.")
         } else {
             let stats = ChapterAnalysis.statistics(for: editor.body, words: editor.liveCount)
-            VStack(alignment: .leading, spacing: 22) {
-                InspectorHeading(title: "Chapter statistics", subtitle: chapterComparison)
-                StatRows(rows: [
-                    ("Words", editor.liveCount.formatted()),
-                    ("Characters", stats.characters.formatted()),
-                    ("Paragraphs", stats.paragraphs.formatted()),
-                    ("Sentences", stats.sentences.formatted()),
-                    ("Reading time", stats.readingTime),
-                ])
-                if let average = averageChapterWords {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Book average")
-                            .font(.system(size: 12))
-                            .foregroundStyle(TokyoNight.secondaryText)
-                        Text("\(average.formatted()) words per chapter")
-                            .font(.system(size: 17, weight: .medium))
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(editor.liveCount.formatted())
+                            .font(EditorialFont.regular(28))
+                            .monospacedDigit()
+                            .foregroundStyle(EditorialTheme.primaryText)
+                        Text(editor.liveCount == 1 ? "word" : "words")
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(EditorialTheme.quietText)
                     }
+                    Text(chapterComparison)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(EditorialTheme.secondaryText)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+
+                StatRows(rows: chapterStatRows(stats: stats))
             }
         }
+    }
+
+    private func chapterStatRows(stats: ChapterStatistics) -> [(String, String)] {
+        var rows = [
+            ("Characters", stats.characters.formatted()),
+            ("Paragraphs", stats.paragraphs.formatted()),
+            ("Sentences", stats.sentences.formatted()),
+            ("Reading time", stats.readingTime),
+        ]
+        if let average = averageChapterWords {
+            rows.append(("Book average", "\(average.formatted()) words"))
+        }
+        return rows
     }
 
     private func acts(for novel: Novel) -> [Act] {
@@ -705,6 +818,132 @@ struct MainView: View {
     }
 }
 
+private struct InspectorTabBar: View {
+    @Binding var selection: MainView.InspectorTab
+    @State private var hovered: MainView.InspectorTab?
+    @FocusState private var focusedTab: MainView.InspectorTab?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(MainView.InspectorTab.allCases) { tab in
+                let isSelected = selection == tab
+                let isFocused = focusedTab == tab
+                Button {
+                    selection = tab
+                } label: {
+                    Text(tab.rawValue)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(
+                            isSelected
+                                ? EditorialTheme.primaryText
+                                : hovered == tab ? EditorialTheme.secondaryText : EditorialTheme.quietText
+                        )
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 38)
+                        .background(isFocused ? EditorialTheme.hover : .clear)
+                        .contentShape(Rectangle())
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(isSelected ? EditorialTheme.accent : .clear)
+                                .frame(height: 1.5)
+                        }
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .focused($focusedTab, equals: tab)
+                .onHover { hovering in
+                    hovered = hovering ? tab : (hovered == tab ? nil : hovered)
+                }
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(EditorialTheme.divider).frame(height: 1)
+        }
+    }
+}
+
+private struct EditorialButton: View {
+    enum Style {
+        case accent
+        case secondary
+    }
+
+    let title: String
+    let style: Style
+    let action: () -> Void
+    @State private var hovering = false
+    @FocusState private var isFocused: Bool
+
+    init(_ title: String, style: Style, action: @escaping () -> Void) {
+        self.title = title
+        self.style = style
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(style == .accent ? EditorialTheme.accent : EditorialTheme.primaryText)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(backgroundColor)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(isFocused ? EditorialTheme.accent : borderColor, lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+        .focusEffectDisabled()
+        .focused($isFocused)
+        .onHover { hovering = $0 }
+    }
+
+    private var backgroundColor: Color {
+        switch style {
+        case .accent:
+            return hovering ? EditorialTheme.accent.opacity(0.20) : EditorialTheme.accentSubtle
+        case .secondary:
+            return hovering ? EditorialTheme.selection : EditorialTheme.inset
+        }
+    }
+
+    private var borderColor: Color {
+        switch style {
+        case .accent: return EditorialTheme.accentBorder
+        case .secondary: return EditorialTheme.divider
+        }
+    }
+}
+
+private struct QuietIconButton: View {
+    let systemName: String
+    let help: String
+    var disabled = false
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(hovering ? EditorialTheme.primaryText : EditorialTheme.quietText)
+                .frame(width: 24, height: 24)
+                .background(hovering ? EditorialTheme.hover : .clear)
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.4 : 1)
+        .onHover { hovering = $0 }
+        .help(help)
+        .accessibilityLabel(help)
+    }
+}
+
 private struct SidebarResizeHandle: View {
     @Binding var width: Double
     let range: ClosedRange<Double>
@@ -714,8 +953,9 @@ private struct SidebarResizeHandle: View {
 
     var body: some View {
         Rectangle()
-            .fill(TokyoNight.divider)
+            .fill(EditorialTheme.divider)
             .frame(width: 1)
+            .ignoresSafeArea(edges: .top)
             .overlay {
                 Color.clear
                     .frame(width: 9)
@@ -865,66 +1105,128 @@ private struct NovelRow: View {
     var body: some View {
         HStack(spacing: 4) {
             Button(action: toggle) {
-                HStack(spacing: 8) {
-                    Image(systemName: expanded ? "folder.fill" : "folder")
-                        .frame(width: 16)
-                        .foregroundStyle(selected ? TokyoNight.accent : TokyoNight.secondaryText)
-                    Text(novel.title).lineLimit(1)
-                    Spacer(minLength: 4)
+                HStack(spacing: 7) {
                     Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(TokyoNight.quietText)
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .frame(width: 10)
+                        .foregroundStyle(EditorialTheme.quietText)
+                    Text(novel.title)
+                        .font(EditorialFont.medium(15))
+                        .foregroundStyle(selected ? EditorialTheme.primaryText : EditorialTheme.secondaryText)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+
             Button(action: edit) {
-                Image(systemName: "pencil")
-                    .frame(width: 26, height: 26)
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 11))
+                    .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(TokyoNight.secondaryText)
+            .foregroundStyle(EditorialTheme.quietText)
+            .opacity(hovering ? 1 : 0)
             .help("Edit \(novel.title)")
             .accessibilityLabel("Edit \(novel.title)")
         }
         .padding(.leading, 8)
         .padding(.trailing, 4)
-        .frame(height: 34)
-        .background(selected ? TokyoNight.selection : hovering ? TokyoNight.hover : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .frame(height: 32)
+        .background(hovering ? EditorialTheme.hover : .clear)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
         .onHover { hovering = $0 }
     }
 }
 
-private struct OutlineRow: View {
+private struct ActRow: View {
     let title: String
-    let icon: String
-    let indentation: CGFloat
+    let expanded: Bool
+    let toggle: () -> Void
+    let addChapter: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button(action: toggle) {
+                HStack(spacing: 6) {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 8, weight: .semibold))
+                        .frame(width: 10)
+                        .foregroundStyle(EditorialTheme.quietText)
+                    Text(title)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(EditorialTheme.secondaryText)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Button(action: addChapter) {
+                Image(systemName: "plus")
+                    .font(.system(size: 10, weight: .medium))
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(EditorialTheme.quietText)
+            .opacity(hovering ? 1 : 0.35)
+            .help("Add chapter to \(title)")
+            .accessibilityLabel("Add chapter to \(title)")
+        }
+        .padding(.leading, 18)
+        .padding(.trailing, 4)
+        .frame(height: 28)
+        .background(hovering ? EditorialTheme.hover : .clear)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .onHover { hovering = $0 }
+    }
+}
+
+private struct ChapterRow: View {
+    let title: String
+    let wordCount: Int
     let selected: Bool
-    var muted = false
     let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: icon.hasPrefix("chevron") ? 10 : 12, weight: .medium))
-                    .frame(width: 16)
-                    .foregroundStyle(selected ? TokyoNight.accent : TokyoNight.secondaryText)
-                Text(title).lineLimit(1)
-                Spacer(minLength: 0)
+                Text(title)
+                    .font(.system(size: 13))
+                    .foregroundStyle(
+                        selected || hovering ? EditorialTheme.primaryText : EditorialTheme.secondaryText
+                    )
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                if wordCount > 0 {
+                    Text(wordCount.formatted())
+                        .font(.system(size: 11))
+                        .monospacedDigit()
+                        .foregroundStyle(EditorialTheme.quietText)
+                }
             }
-            .padding(.leading, indentation)
-            .padding(.trailing, 8)
-            .frame(height: 32)
+            .padding(.leading, 34)
+            .padding(.trailing, 10)
+            .frame(height: 30)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(muted ? TokyoNight.secondaryText : TokyoNight.primaryText)
-        .background(selected ? TokyoNight.selection : hovering ? TokyoNight.hover : .clear)
-        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .background(selected ? EditorialTheme.selection : hovering ? EditorialTheme.hover : .clear)
+        .overlay(alignment: .leading) {
+            if selected {
+                RoundedRectangle(cornerRadius: 1)
+                    .fill(EditorialTheme.accent)
+                    .frame(width: 2, height: 14)
+                    .padding(.leading, 22)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
         .onHover { hovering = $0 }
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -934,10 +1236,14 @@ private struct InspectorHeading: View {
     let title: String
     let subtitle: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(title).font(.system(size: 16, weight: .medium))
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(EditorialFont.medium(17))
+                .foregroundStyle(EditorialTheme.primaryText)
             Text(subtitle)
-                .foregroundStyle(TokyoNight.secondaryText)
+                .font(.system(size: 12.5))
+                .foregroundStyle(EditorialTheme.secondaryText)
+                .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -947,7 +1253,9 @@ private struct InspectorEmpty: View {
     let message: String
     var body: some View {
         Text(message)
-            .foregroundStyle(TokyoNight.secondaryText)
+            .font(.system(size: 12.5))
+            .foregroundStyle(EditorialTheme.quietText)
+            .lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -959,15 +1267,19 @@ private struct StatRows: View {
         VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(row.0).foregroundStyle(TokyoNight.secondaryText)
+                    Text(row.0)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(EditorialTheme.secondaryText)
                     Spacer()
                     Text(row.1)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: 12.5, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(EditorialTheme.primaryText)
                         .multilineTextAlignment(.trailing)
                 }
                 .padding(.vertical, 10)
                 if index < rows.count - 1 {
-                    Rectangle().fill(TokyoNight.divider).frame(height: 1)
+                    Rectangle().fill(EditorialTheme.divider).frame(height: 1)
                 }
             }
         }
@@ -1045,7 +1357,9 @@ struct RenameSheet: View {
     let save: (String) -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Rename").font(.system(size: 19, weight: .medium))
+            Text("Rename")
+                .font(EditorialFont.medium(20))
+                .foregroundStyle(EditorialTheme.primaryText)
             PlainField(label: "Title", text: $title)
             HStack {
                 Spacer()
@@ -1054,6 +1368,7 @@ struct RenameSheet: View {
                     save(title)
                     dismiss()
                 }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -1061,6 +1376,7 @@ struct RenameSheet: View {
         .font(.system(size: 13))
         .padding(24)
         .frame(width: 400)
+        .tint(EditorialTheme.accent)
     }
 }
 
@@ -1077,14 +1393,16 @@ struct NewNovelSheet: View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Create novel")
-                    .font(.system(size: 20, weight: .medium))
+                    .font(EditorialFont.medium(22))
+                    .foregroundStyle(EditorialTheme.primaryText)
                 Text("Name your novel and optionally start with an existing document.")
-                    .foregroundStyle(TokyoNight.secondaryText)
+                    .foregroundStyle(EditorialTheme.secondaryText)
             }
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Novel title")
                     .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(EditorialTheme.secondaryText)
                 PlainField(label: "Novel title", text: $title)
                     .frame(height: 28)
             }
@@ -1092,18 +1410,19 @@ struct NewNovelSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Starting document")
                     .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(EditorialTheme.secondaryText)
                 documentPicker
                 Text(
                     "Markdown and Word (.docx) are supported. Gingerwrite imports a copy and leaves the original unchanged."
                 )
                 .font(.system(size: 12))
-                .foregroundStyle(TokyoNight.secondaryText)
+                .foregroundStyle(EditorialTheme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             }
 
             if let importError {
                 Label(importError, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(TokyoNight.error)
+                    .foregroundStyle(EditorialTheme.error)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -1125,7 +1444,7 @@ struct NewNovelSheet: View {
         .font(.system(size: 13))
         .padding(26)
         .frame(width: 520)
-        .tint(TokyoNight.accent)
+        .tint(EditorialTheme.accent)
         .fileImporter(
             isPresented: $choosingDocument,
             allowedContentTypes: ManuscriptImporter.allowedContentTypes,
@@ -1145,14 +1464,14 @@ struct NewNovelSheet: View {
         if let document {
             HStack(spacing: 12) {
                 Image(systemName: document.format == .markdown ? "doc.plaintext" : "doc.richtext")
-                    .foregroundStyle(TokyoNight.secondaryText)
+                    .foregroundStyle(EditorialTheme.secondaryText)
                     .frame(width: 16)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(document.sourceName)
                         .lineLimit(1)
                     Text(document.format.rawValue)
                         .font(.system(size: 12))
-                        .foregroundStyle(TokyoNight.secondaryText)
+                        .foregroundStyle(EditorialTheme.secondaryText)
                 }
                 Spacer(minLength: 8)
                 Button(importingDocument ? "Importing…" : "Replace…") { choosingDocument = true }
@@ -1172,7 +1491,7 @@ struct NewNovelSheet: View {
                 .disabled(importingDocument)
             }
             .padding(12)
-            .background(TokyoNight.inset)
+            .background(EditorialTheme.inset)
             .clipShape(RoundedRectangle(cornerRadius: 8))
         } else {
             Button {
@@ -1188,7 +1507,7 @@ struct NewNovelSheet: View {
                     Text(importingDocument ? "Importing…" : "Choose document…")
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 54)
+                .frame(height: 50)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.bordered)
@@ -1226,15 +1545,12 @@ struct NovelSettingsSheet: View {
     @State private var deadline: Date
     @State private var timeZoneID: String
 
-    init(
-        novel: Novel, goal: WritingGoal?,
-        save: @escaping (String, WritingGoal?, String) -> Void
-    ) {
+    init(novel: Novel, goal: WritingGoal?, save: @escaping (String, WritingGoal?, String) -> Void) {
         self.novel = novel
         self.save = save
         _title = State(initialValue: novel.title)
         _goalEnabled = State(initialValue: goal != nil)
-        _targetText = State(initialValue: String(goal?.target ?? 80000))
+        _targetText = State(initialValue: goal.map { String($0.target) } ?? "80000")
         let calendar = GoalCalculator.calendar(timeZone: novel.timeZone)
         _deadline = State(
             initialValue: goal.flatMap { GoalCalculator.date($0.deadline, calendar: calendar) }
@@ -1245,12 +1561,16 @@ struct NovelSettingsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Novel settings").font(.system(size: 20, weight: .medium))
+                Text("Novel settings")
+                    .font(EditorialFont.medium(22))
+                    .foregroundStyle(EditorialTheme.primaryText)
                 Text("Update the novel title and its writing goal.")
-                    .foregroundStyle(TokyoNight.secondaryText)
+                    .foregroundStyle(EditorialTheme.secondaryText)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Title").font(.system(size: 12, weight: .medium))
+                Text("Title")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(EditorialTheme.secondaryText)
                 PlainField(label: "Novel title", text: $title)
             }
             Divider()
@@ -1277,7 +1597,7 @@ struct NovelSettingsSheet: View {
                 }
                 Text("Existing manuscript words count toward the target. Your required pace updates daily.")
                     .font(.system(size: 12))
-                    .foregroundStyle(TokyoNight.secondaryText)
+                    .foregroundStyle(EditorialTheme.secondaryText)
             }
             HStack {
                 Spacer()
@@ -1292,6 +1612,7 @@ struct NovelSettingsSheet: View {
                     save(title, goal, timeZoneID)
                     dismiss()
                 }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(
                     title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1301,6 +1622,6 @@ struct NovelSettingsSheet: View {
         .font(.system(size: 13))
         .padding(26)
         .frame(width: 540)
-        .tint(TokyoNight.accent)
+        .tint(EditorialTheme.accent)
     }
 }

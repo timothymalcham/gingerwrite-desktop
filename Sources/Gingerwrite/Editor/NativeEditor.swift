@@ -6,11 +6,17 @@ final class ManuscriptTextView: NSTextView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard window != nil, let selection = pendingSelection else { return }
+        guard window != nil else { return }
+        let selection = pendingSelection
         pendingSelection = nil
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.window != nil else { return }
-            self.scrollRangeToVisible(selection)
+            guard let self, let window = self.window else { return }
+            if let selection {
+                self.scrollRangeToVisible(selection)
+            }
+            if self.isEditable && window.attachedSheet == nil {
+                window.makeFirstResponder(self)
+            }
         }
     }
 
@@ -31,14 +37,14 @@ final class ManuscriptTextView: NSTextView {
         actHeading.stringValue = actTitle ?? ""
         actHeading.isHidden = actTitle == nil
         actHeading.font = .systemFont(ofSize: size * 0.85, weight: .medium)
-        actHeading.textColor = TokyoNight.primaryTextNSColor
+        actHeading.textColor = EditorialTheme.primaryTextNSColor
         actHeading.alignment = .center
         if actHeading.superview == nil { addSubview(actHeading) }
         headingSize = size
         headingFocusMode = focusMode
         chapterHeading.stringValue = title
         chapterHeading.font = .systemFont(ofSize: size * 1.8, weight: .semibold)
-        chapterHeading.textColor = TokyoNight.primaryTextNSColor
+        chapterHeading.textColor = EditorialTheme.primaryTextNSColor
         chapterHeading.alignment = .center
         chapterHeading.isSelectable = false
         chapterHeading.setAccessibilityLabel("Chapter title")
@@ -91,7 +97,7 @@ final class ManuscriptTextView: NSTextView {
         storage.addAttributes(
             [
                 .font: bodyFont, .paragraphStyle: bodyStyle,
-                .foregroundColor: TokyoNight.primaryTextNSColor, .kern: 0.0,
+                .foregroundColor: EditorialTheme.primaryTextNSColor, .kern: 0.0,
             ], range: whole)
         storage.removeAttribute(.baselineOffset, range: whole)
         textContainer?.exclusionPaths = []
@@ -129,7 +135,7 @@ final class ManuscriptTextView: NSTextView {
                 dropCap = NSAttributedString(
                     string: character,
                     attributes: [
-                        .font: capFont, .foregroundColor: TokyoNight.primaryTextNSColor,
+                        .font: capFont, .foregroundColor: EditorialTheme.primaryTextNSColor,
                     ])
                 let openingText = text.substring(with: firstParagraph).trimmingCharacters(in: .newlines)
                 let normalWidth = (openingText as NSString).size(withAttributes: [.font: bodyFont]).width
@@ -196,7 +202,7 @@ final class ManuscriptTextView: NSTextView {
         }
         typingAttributes = [
             .font: EditorTypography.font(size: manuscriptSize),
-            .foregroundColor: TokyoNight.primaryTextNSColor,
+            .foregroundColor: EditorialTheme.primaryTextNSColor,
             .paragraphStyle: paragraph, .kern: 0.0,
         ]
         layoutDropCap()
@@ -213,7 +219,7 @@ final class ManuscriptTextView: NSTextView {
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
         if dropCap != nil, let storage = textStorage, NSMaxRange(dropCapRange) <= storage.length {
             storage.addAttributes(
-                [.foregroundColor: TokyoNight.primaryTextNSColor, .kern: 0.0], range: dropCapRange)
+                [.foregroundColor: EditorialTheme.primaryTextNSColor, .kern: 0.0], range: dropCapRange)
             dropCap = nil
             textContainer?.exclusionPaths = []
             needsDisplay = true
@@ -247,7 +253,7 @@ private final class DropCapView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override func draw(_ dirtyRect: NSRect) {
         if selected {
-            TokyoNight.selectionNSColor.setFill()
+            EditorialTheme.textSelectionNSColor.setFill()
             bounds.fill()
         }
         attributedText.draw(at: .zero)
@@ -315,12 +321,12 @@ enum EditorConfiguration {
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
         textView.font = EditorTypography.font(size: size)
-        textView.textColor = TokyoNight.primaryTextNSColor
-        textView.backgroundColor = TokyoNight.canvasNSColor
-        textView.insertionPointColor = TokyoNight.primaryTextNSColor
+        textView.textColor = EditorialTheme.primaryTextNSColor
+        textView.backgroundColor = EditorialTheme.canvasNSColor
+        textView.insertionPointColor = EditorialTheme.accentNSColor
         textView.selectedTextAttributes = [
-            .backgroundColor: TokyoNight.selectionNSColor,
-            .foregroundColor: TokyoNight.primaryTextNSColor,
+            .backgroundColor: EditorialTheme.textSelectionNSColor,
+            .foregroundColor: EditorialTheme.primaryTextNSColor,
         ]
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .left
@@ -333,7 +339,7 @@ enum EditorConfiguration {
             .paragraphStyle, value: paragraph,
             range: NSRange(location: 0, length: (textView.string as NSString).length))
         textView.typingAttributes = [
-            .font: textView.font!, .foregroundColor: TokyoNight.primaryTextNSColor,
+            .font: textView.font!, .foregroundColor: EditorialTheme.primaryTextNSColor,
             .paragraphStyle: paragraph, .kern: 0.0,
         ]
         (textView as? ManuscriptTextView)?.applyManuscriptTypography(size: size)
@@ -361,7 +367,7 @@ struct NativeEditor: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let scrollView = ManuscriptScrollView()
-        scrollView.backgroundColor = TokyoNight.canvasNSColor
+        scrollView.backgroundColor = EditorialTheme.canvasNSColor
         scrollView.drawsBackground = true
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true

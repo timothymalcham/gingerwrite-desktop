@@ -4,16 +4,24 @@ import SwiftUI
 // Keep the window visible if a final save fails. Preserve SwiftUI's window delegate.
 struct WindowCloseGuard: NSViewRepresentable {
     let model: AppModel
+    let focusMode: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
     func makeNSView(context: Context) -> Attachment {
         let view = Attachment()
-        view.attached = { [weak coordinator = context.coordinator] window in coordinator?.attach(window) }
+        view.attached = { [weak coordinator = context.coordinator] window in
+            coordinator?.attach(window)
+            coordinator?.setFocusMode(focusMode, on: window)
+        }
         return view
     }
 
-    func updateNSView(_ view: Attachment, context: Context) {}
+    func updateNSView(_ view: Attachment, context: Context) {
+        if let window = view.window {
+            context.coordinator.setFocusMode(focusMode, on: window)
+        }
+    }
 
     final class Attachment: NSView {
         var attached: ((NSWindow) -> Void)?
@@ -30,9 +38,20 @@ struct WindowCloseGuard: NSViewRepresentable {
         init(model: AppModel) { self.model = model }
 
         func attach(_ window: NSWindow) {
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.titlebarSeparatorStyle = .none
+            window.styleMask.insert(.fullSizeContentView)
+            window.backgroundColor = EditorialTheme.canvasNSColor
             guard window.delegate !== self else { return }
             original = window.delegate
             window.delegate = self
+        }
+
+        func setFocusMode(_ focusMode: Bool, on window: NSWindow) {
+            for type: NSWindow.ButtonType in [.closeButton, .miniaturizeButton, .zoomButton] {
+                window.standardWindowButton(type)?.isHidden = focusMode
+            }
         }
 
         override func responds(to selector: Selector!) -> Bool {

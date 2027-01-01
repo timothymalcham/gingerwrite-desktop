@@ -21,6 +21,7 @@ struct GingerwriteApp: App {
                 }
         }
         .defaultSize(width: 1400, height: 850)
+        .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Novel…") { model.presentNewNovel() }
@@ -54,6 +55,7 @@ struct GingerwriteApp: App {
         }
         Settings {
             PreferencesView().font(.system(size: 13)).padding(24).frame(width: 420)
+                .tint(EditorialTheme.accent)
                 .preferredColorScheme(appearance == "system" ? nil : appearance == "dark" ? .dark : .light)
         }
     }
