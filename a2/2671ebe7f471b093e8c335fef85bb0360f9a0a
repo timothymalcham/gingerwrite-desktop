@@ -1,0 +1,18 @@
+Sources/Gingerwrite/App/GingerwriteApp.swift
+  h_2a463cc1412395 63-69,76-79
+Sources/Gingerwrite/Resources/Fonts/OFL.txt
+  h_2a463cc1412395 1-93
+THIRD_PARTY_NOTICES.md
+  h_2a463cc1412395 3-4,6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a22671ebe7f471b093e8c335fef85bb0360f9a0a",
+  "prompts": {},
+  "humans": {
+    "h_2a463cc1412395": {
+      "author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
