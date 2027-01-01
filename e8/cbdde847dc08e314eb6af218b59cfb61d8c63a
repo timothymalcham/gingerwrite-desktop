@@ -1,0 +1,16 @@
+Sources/Gingerwrite/Editor/NativeEditor.swift
+  h_2a463cc1412395 26,29-32,35,37,40-56,61-72,85-89,124-125,136-138,141-156,158-170,172,177,180-190,203-205,207,211,220-232,234,239-240,242,244-272,274-277,284,296-307,326,329-331,358-360,362,365,370-376,391-393,397-421,427,432-447,451-454,456,487
+Tests/GingerwriteTests/EditorTests.swift
+  h_2a463cc1412395 51-53,104,106-108,117-132,137-138,161,201-202,210-212,219-220,231-283,286,288-289,292,348-372
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e8cbdde847dc08e314eb6af218b59cfb61d8c63a",
+  "prompts": {},
+  "humans": {
+    "h_2a463cc1412395": {
+      "author": "Timothy Malcham <timothymalcham@gmail.com>"
+    }
+  }
+}
