@@ -11,6 +11,7 @@ final class ManuscriptTextView: NSTextView {
         pendingSelection = nil
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.window else { return }
+            self.textLayoutManager?.textViewportLayoutController.layoutViewport()
             if let selection {
                 self.scrollRangeToVisible(selection)
             }
@@ -100,21 +101,22 @@ final class ManuscriptTextView: NSTextView {
         setAccessibilityLabel(
             [actTitle, "Chapter manuscript: \(title)"].compactMap { $0 }.joined(separator: ", "))
         if chapterHeading.superview == nil { addSubview(chapterHeading) }
-        layoutHeading()
+        updateHeadingGeometry()
+        layoutDropCap()
     }
 
     override func layout() {
-        layoutHeading()
-        super.layout()
+        updateHeadingGeometry()
         let textAreaWidth = bounds.width - textContainerInset.width * 2
         if abs(textAreaWidth - lastTypographyWidth) > 0.5 {
             lastTypographyWidth = textAreaWidth
             applyManuscriptTypography(size: manuscriptSize)
         }
+        super.layout()
         layoutDropCap()
     }
 
-    private func layoutHeading() {
+    private func updateHeadingGeometry() {
         guard chapterHeading.superview != nil else { return }
         let minimumInset = EditorTypography.horizontalInset(focusMode: headingFocusMode)
         let maximumWidth = EditorTypography.maximumContentWidth(size: headingSize)
@@ -136,12 +138,12 @@ final class ManuscriptTextView: NSTextView {
         chapterHeading.frame = NSRect(x: inset, y: top, width: width, height: height)
         let bodyInset = NSSize(width: inset, height: top + height + headingSize * 3)
         if textContainerInset != bodyInset { textContainerInset = bodyInset }
-        layoutDropCap()
     }
 
     // These attributes are presentation only; the stored manuscript remains exact plain text.
     func applyManuscriptTypography(size: Double) {
         manuscriptSize = size
+        lastTypographyWidth = bounds.width - textContainerInset.width * 2
         guard !hasMarkedText(), !applyingTypography, let storage = textStorage else { return }
         applyingTypography = true
         defer { applyingTypography = false }

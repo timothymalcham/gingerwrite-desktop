@@ -412,6 +412,12 @@ final class EditorTests: XCTestCase {
         // Drop cap ink starts 2pt inside its tight frame and aligns with line 1 cap height.
         XCTAssertEqual(dropCapFrame.minY + 2, expectedCapTop, accuracy: 2.5)
         XCTAssertLessThan(dropCapFrame.maxY, baselineY + lineHeight + 10)
+
+        // Resizing the view must keep TextKit 2's viewport laid out without blanking text.
+        view.frame.size.width = 960
+        view.layout()
+        XCTAssertNotNil(manager.textViewportLayoutController.viewportRange)
+        XCTAssertGreaterThan(manager.usageBoundsForTextContainer.height, 40)
     }
 
     func testSaveFailureRetainsBufferThenRetryAndSwitch() async throws {
