@@ -49,7 +49,10 @@ final class AppModel: ObservableObject {
             if let index = library.chapters.firstIndex(where: { $0.id == chapter.id }) {
                 let delta = chapter.wordCount - library.chapters[index].wordCount
                 library.chapters[index] = chapter.summary
-                if let novelID { library.progress[novelID, default: 0] += delta }
+                if let novelID {
+                    library.progress[novelID, default: 0] = max(
+                        0, library.progress[novelID, default: 0] + delta)
+                }
             }
             refreshGeneration += 1
             Task { await self.refresh() }

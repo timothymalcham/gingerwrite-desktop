@@ -149,6 +149,26 @@ final class PersistenceTests: XCTestCase {
         XCTAssertFalse(state.chapters.contains { $0.id == chapter.id })
     }
 
+    func testDeletingImportedChapterNeverDrivesDailyProgressNegative() async throws {
+        let imported = ImportedDocument(
+            sourceName: "Draft.md", chapterTitle: "Draft", body: String(repeating: "word ", count: 1000),
+            format: .markdown)
+        let novelID = try await store.createNovel(title: "Imported", document: imported)
+        let initial = try await store.load()
+        let act = try XCTUnwrap(initial.acts.first)
+        let importedChapter = try XCTUnwrap(initial.chapters.first)
+        let freshChapterID = try await store.addChapter(actID: act.id)
+
+        try await store.delete(.chapters, id: importedChapter.id)
+        let afterDelete = try await store.load()
+        XCTAssertEqual(afterDelete.progress[novelID], 0)
+
+        _ = try await store.save(
+            chapterID: freshChapterID, body: "one two three four five", expectedRevision: 0)
+        let afterWriting = try await store.load()
+        XCTAssertEqual(afterWriting.progress[novelID], 5)
+    }
+
     func testBackupRestoreAndCorruptionRejection() async throws {
         _ = try await store.createNovel(title: "Original")
         let chapter = try await store.load().chapters[0]

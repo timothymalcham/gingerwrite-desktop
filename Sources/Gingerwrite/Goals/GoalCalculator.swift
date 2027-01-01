@@ -67,10 +67,11 @@ enum GoalCalculator {
         guard let current = calculate(goal: goal, words: words, now: now, calendar: calendar),
             current.state == .active, let currentPace = current.pace
         else { return nil }
-        let startOfDayWords = max(0, max(0, words) - todayNetChange)
+        let committedToday = max(0, todayNetChange)
+        let startOfDayWords = max(0, max(0, words) - committedToday)
         let startOfDayRemaining = max(0, goal.target - startOfDayWords)
         let startOfDayPace =
             startOfDayRemaining / current.days + (startOfDayRemaining % current.days == 0 ? 0 : 1)
-        return DailyGoalProgress(written: todayNetChange, target: max(startOfDayPace, currentPace))
+        return DailyGoalProgress(written: committedToday, target: max(startOfDayPace, currentPace))
     }
 }

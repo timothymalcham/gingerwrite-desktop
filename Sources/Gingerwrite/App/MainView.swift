@@ -747,8 +747,10 @@ struct MainView: View {
     }
 
     private var todayNetWordChange: Int {
-        model.library.progress[model.novelID ?? "", default: 0]
-            + (editor.liveCount - (editor.chapter?.wordCount ?? 0))
+        max(
+            0,
+            model.library.progress[model.novelID ?? "", default: 0]
+                + (editor.liveCount - (editor.chapter?.wordCount ?? 0)))
     }
 
     private func dailyProgressMessage(_ daily: DailyGoalProgress) -> String {
@@ -764,11 +766,10 @@ struct MainView: View {
     }
 
     private func goalRows(goal: WritingGoal, status: GoalStatus) -> [(String, String)] {
-        let delta = todayNetWordChange
         return [
             ("Remaining", status.remaining.formatted()),
             ("Daily pace", status.pace.map { "\($0.formatted()) words" } ?? "Deadline passed"),
-            ("Today", "\(delta > 0 ? "+" : "")\(delta.formatted()) words"),
+            ("Today", "\(todayNetWordChange.formatted()) words"),
             ("Deadline", goal.deadline),
         ]
     }

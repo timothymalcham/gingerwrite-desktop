@@ -107,7 +107,7 @@ final class LibraryStore: @unchecked Sendable {
                     ])
                 // The primary key permits at most one entry. Decode before using the delta;
                 // SQLite SUM would silently coerce malformed text to zero.
-                library.progress[novel.id] = try rows.first.map(Records.progress)?.delta ?? 0
+                library.progress[novel.id] = max(0, try rows.first.map(Records.progress)?.delta ?? 0)
             }
             return library
         }
@@ -280,10 +280,10 @@ final class LibraryStore: @unchecked Sendable {
             "UPDATE novels SET updated = ? WHERE id = ?", [.real(now.timeIntervalSince1970), .text(id)])
         try connection.execute(
             "INSERT INTO progress VALUES (?,?,?,?) ON CONFLICT(novel_id,date,time_zone) DO UPDATE SET "
-                + "delta = delta + excluded.delta",
+                + "delta = MAX(0, MAX(0, delta) + ?)",
             [
                 .text(id), .text(GoalCalculator.dateKey(now, timeZone: timeZoneID)), .text(timeZoneID),
-                .integer(delta),
+                .integer(max(0, delta)), .integer(delta),
             ])
     }
 

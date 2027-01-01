@@ -93,12 +93,13 @@ final class DomainTests: XCTestCase {
         XCTAssertEqual(ahead.fraction, 1.0, accuracy: 0.001)
         XCTAssertTrue(ahead.isComplete)
 
-        // Deletions clamp progress bar at 0 and raise target to the new required pace.
+        // Deletions clamp today's committed count at 0 and raise target to the new required pace.
         let deleted = try XCTUnwrap(
             GoalCalculator.dailyProgress(
                 goal: goal, words: 8600, todayNetChange: -400, now: today, calendar: calendar))
-        XCTAssertEqual(deleted.written, -400)
+        XCTAssertEqual(deleted.written, 0)
         XCTAssertEqual(deleted.target, 700)
+        XCTAssertEqual(deleted.remaining, 700)
         XCTAssertEqual(deleted.fraction, 0, accuracy: 0.001)
         XCTAssertFalse(deleted.isComplete)
 

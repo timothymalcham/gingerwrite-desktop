@@ -38,11 +38,11 @@ Use **Set a goal** or **Edit goal** in the footer to change the target, deadline
 zone. Changes recalculate the pace without rewriting past progress. Removing a goal preserves
 writing and progress history.
 
-**Today's net word change** is separate from **Required daily pace**. It includes pasted words and
-deletions and can be negative. Undo affects net counts just like other edits. This measures
-manuscript growth, not effort or time spent. Unsaved active-buffer changes appear in the live
-display; committed changes belong to the save's local date. Typing across midnight can therefore
-attribute the pending change to the new day.
+**Today's committed words** is separate from **Required daily pace**. It tracks words committed
+to the novel on the current calendar day, clamped at zero so deleting an older or imported chapter
+never drives today's progress negative. Undo affects counts just like other edits. Unsaved
+active-buffer changes appear in the live display; committed changes belong to the save's local date.
+Typing across midnight can therefore attribute the pending change to the new day.
 
 New novels use the system time zone at creation. Later time-zone changes affect future commits only;
 historical progress keeps its original date and zone. The current-day figure sums records for
